@@ -3,7 +3,7 @@ const { execFile, spawn } = require('child_process');
 
 /** Says over Bluetooth where this computer is, for Wi-Fi that keeps devices from finding each other. */
 class Beacon {
-  constructor(helper, onChange) { Object.assign(this, { helper, onChange, state: 'off', line: 'off', child: null, broken: false }); }
+  constructor(helper, onChange) { Object.assign(this, { helper, onChange, state: 'off', line: 'off', child: null, broken: false, said: false }); }
 
   show(line) {
     line ??= 'off';
@@ -21,8 +21,13 @@ class Beacon {
     if (line === 'off') this.set('off');
   }
 
-  set(state) { if (state !== this.state) { this.state = state; this.onChange(); } }
-  gone() { if (this.child) { this.child = null; this.broken = true; this.set('unavailable'); } }
+  /** [said]: macOS has been asked and answered, whatever the answer. */
+  set(state) {
+    const first = this.line !== 'off' && !this.said;
+    if (first) this.said = true;
+    if (state !== this.state || first) { this.state = state; this.onChange(); }
+  }
+  gone() { if (this.child) { this.child = null; this.broken = true; this.said = true; this.set('unavailable'); } }
   stop() { const c = this.child; this.child = null; c?.kill(); }
 }
 

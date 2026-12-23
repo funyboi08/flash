@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const CALLS = ['state', 'set', 'pick-folder', 'code', 'forget', 'reveal', 'screen-access', 'preview', 'pair-answer', 'direct-answer',
   'send-files', 'choose-files', 'finder', 'network-access', 'bluetooth-access', 'outbox', 'outbox-cancel', 'outbox-choose', 'outbox-retry', 'outbox-close',
-  'inbox', 'inbox-cancel'];
+  'inbox', 'inbox-cancel', 'setup-step', 'setup-skip', 'setup-later', 'setup-done', 'folder-access'];
 const SENDS = ['overlay-idle', 'overlay-spot'];
 const EVENTS = ['state', 'phone', 'question', 'carry', 'progress', 'landed', 'failed', 'pairing', 'flash', 'screen', 'shown', 'outbox', 'inbox'];
 

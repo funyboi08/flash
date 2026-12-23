@@ -74,6 +74,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ConnectScreen(model: FlashModel, onEnterCode: () -> Unit) {
     var picked by remember { mutableStateOf<String?>(null) }
+    var tapped by remember { mutableStateOf(false) }
     val target = model.found.find { it.id == picked } ?: model.found.firstOrNull()
     val state = model.pairing
     val waiting = state is Pairing.Waiting || state == Pairing.Reaching
@@ -90,14 +91,14 @@ fun ConnectScreen(model: FlashModel, onEnterCode: () -> Unit) {
             Label(big, Modifier.padding(top = 4.dp), 30.sp, weight = FontWeight.Bold, lines = 2, align = TextAlign.Center)
         }
 
-        HoldCircle(enabled = target != null && !waiting, busy = waiting || target == null, lit = target != null || waiting) { target?.let(model::connect) }
+        HoldCircle(enabled = target != null && !waiting, busy = waiting || target == null, lit = target != null || waiting, onTap = { tapped = true }) { target?.let(model::connect) }
 
         Column(Modifier.weight(1f).fillMaxWidth().padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val hint = when {
                 state is Pairing.Failed -> state.message
                 state is Pairing.Waiting -> "It’s in the top right corner of the computer’s screen."
                 waiting -> ""
-                target != null -> "Press and hold to connect"
+                target != null -> if (tapped) "Keep holding until the ring is full" else "Press and hold to connect"
                 else -> "Open Flash on your computer. Both need to be on the same Wi‑Fi."
             }
             Label(hint, Modifier.padding(horizontal = 12.dp), color = if (state is Pairing.Failed) Ink.red else Ink.dim, align = TextAlign.Center)
@@ -122,7 +123,7 @@ fun ConnectScreen(model: FlashModel, onEnterCode: () -> Unit) {
 }
 
 @Composable
-private fun HoldCircle(enabled: Boolean, busy: Boolean, lit: Boolean, onHeld: () -> Unit) {
+private fun HoldCircle(enabled: Boolean, busy: Boolean, lit: Boolean, onTap: () -> Unit, onHeld: () -> Unit) {
     val hold = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -159,7 +160,7 @@ private fun HoldCircle(enabled: Boolean, busy: Boolean, lit: Boolean, onHeld: ()
                         hold.animateTo(0f, tween(400))
                     }
                     waitForUpOrCancellation()
-                    if (hold.value < 1f && filling.isActive) { filling.cancel(); scope.launch { hold.animateTo(0f, tween(220)) } }
+                    if (hold.value < 1f && filling.isActive) { filling.cancel(); onTap(); scope.launch { hold.animateTo(0f, tween(220)) } }
                 }
             },
         Alignment.Center,

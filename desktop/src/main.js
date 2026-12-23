@@ -12,9 +12,12 @@ const { beaconId } = require('./net');
 const { Outbox } = require('./outbox');
 const { Inbox } = require('./inbox');
 const { openSettings, openIdentity } = require('./settings');
+const { setupRows } = require('./setup');
 
 const mac = process.platform === 'darwin';
 const asset = (f) => path.join(__dirname, '..', 'build', f);
+// Tests put a stand-in here. Bluetooth and Finder's toolbar need a packaged Flash with its reasons and its place in Applications.
+const real = app.isPackaged || !!process.env.FLASH_HELPER;
 const OPPOSITE = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
 const LANDINGS_SHOWN = 12;
 
@@ -67,7 +70,8 @@ app.whenReady().then(async () => {
   direct.on('changed', refresh);
   direct.on('said', noteDirect);
   wire(server);
-  try { await server.start(); } catch (e) { problem = `Flash can’t listen on this network: ${e.message}`; }
+  if (!mac && settings.setup) delete settings.setup;
+  if (!settings.setup || settings.setup.wifi) await listen();
   if (opened.firstRun) flush();
   outbox = new Outbox({ server, picture: smallPicture });
   let sending = false;
@@ -80,13 +84,21 @@ app.whenReady().then(async () => {
   inbox.on('changed', (files, others) => { showInbox(files); if (others) updateTray(); });
   outbox.on('sent', (s) => remember({ xfer: `sent-${s.at}-${s.name}`, ...s }));
   // Only a packaged Flash can say why it wants Bluetooth, and macOS insists on a reason.
-  if (mac && app.isPackaged) beacon = new Beacon(helperFile(), refresh);
+  if (!settings.setup || settings.setup.bluetooth) startBeacon();
   powerMonitor.on('resume', () => { for (const ms of [1500, 6000]) setTimeout(() => server.announce(), ms); });
   await checkFinder();
+  if (settings.setup?.folder === 'asked') checkFolder();
   refresh();
   if (!app.getLoginItemSettings().wasOpenedAtLogin && !dropped.length) openWindow();
   handOver();
 });
+
+/** From here on phones can find this computer. The first time ever, macOS asks whether that's all right. */
+let listening = null;
+const listen = () => (listening ??= server.start()
+  .catch((e) => { problem = `Flash can’t listen on this network: ${e.message}`; }));
+
+function startBeacon() { if (mac && real) beacon ??= new Beacon(helperFile(), refresh); }
 
 function wire(s) {
   s.on('changed', refresh);
@@ -130,12 +142,87 @@ function openWindow() {
   win = page({
     width: 512, height: 728, minWidth: 460, minHeight: 420, title: 'Flash', backgroundColor: '#0a0a0b',
     titleBarStyle: mac ? 'hiddenInset' : 'default', maximizable: false, fullscreenable: false, icon: asset('icon.png'),
-  }, 'ui/window.html');
+  }, settings.setup ? 'ui/welcome.html' : 'ui/window.html');
   if (mac) app.dock.show();
   win.once('ready-to-show', () => { win.show(); win.focus(); });
   win.on('focus', refresh);
-  win.on('closed', () => { win = null; if (mac) app.dock.hide(); });
+  win.on('closed', () => {
+    win = null;
+    if (mac) app.dock.hide();
+    // Closed half way: Flash should still work. What is left can be done the next time the window opens.
+    if (settings.setup && !app.quitting) { listen().then(refresh); startBeacon(); refresh(); }
+  });
 }
+
+// ---------- the welcome steps on a new computer, see setup.js ----------
+
+let folderOk = null; // null while macOS is asking
+let addingToFinder = false;
+
+const canMove = () => app.isPackaged && !app.isInApplicationsFolder();
+
+function setupState() {
+  if (!settings.setup) return null;
+  const phone = settings.phones[0];
+  const rows = setupRows(settings.setup, {
+    move: canMove() ? undefined : null,
+    folder: folderOk === null ? undefined : folderOk ? 'done' : 'stuck',
+    wifi: !server?.port ? undefined : !server.address ? 'offline' : server.blocked ? 'stuck' : 'done',
+    bluetooth: !real ? null : !beacon ? undefined : beacon.state === 'denied' ? 'stuck' : beacon.said ? 'done' : server?.address ? undefined : 'offline',
+    finder: canMove() || !real ? null : inFinder ? 'done' : addingToFinder ? undefined : 'stuck',
+    phone: phone ? 'done' : undefined,
+  });
+  return { rows, folder: path.basename(settings.saveDir), phone: phone?.name ?? null };
+}
+
+/** Looking into the folder is what makes macOS ask about it. Off the main thread, which would stand still until the answer. */
+async function checkFolder() {
+  folderOk = null;
+  refresh();
+  folderOk = await fs.promises.readdir(settings.saveDir).then(() => true, () => false);
+  refresh();
+}
+
+const steps = {
+  move: () => { flush(); try { app.moveToApplicationsFolder({ conflictHandler: () => true }); } catch {} },
+  folder: checkFolder,
+  wifi: async () => { await listen(); await server.announce(); },
+  bluetooth: () => startBeacon(),
+  finder: async () => {
+    addingToFinder = true;
+    refresh();
+    await changeFinder('add');
+    addingToFinder = false;
+    // A Finder that has never saved its toolbar can't be helped from here. Show Flash, ready to be dragged there.
+    if (!inFinder) shell.showItemInFolder(bundle());
+  },
+  phone: () => { codeUntil = Date.now() + 120_000; setTimeout(refresh, 120_500); },
+};
+
+ipcMain.handle('setup-step', async (_e, id) => {
+  if (!settings.setup || !Object.hasOwn(steps, id)) return;
+  settings.setup[id] = 'asked';
+  save();
+  await steps[id]();
+  refresh();
+});
+ipcMain.handle('setup-skip', async (_e, id) => {
+  if (!settings.setup || !Object.hasOwn(steps, id)) return;
+  settings.setup[id] = 'skipped';
+  if (id === 'bluetooth') settings.bluetooth = false; // it can be turned on again in the window
+  save();
+  if (id === 'wifi') await listen();
+  refresh();
+});
+ipcMain.handle('setup-later', () => win?.close());
+ipcMain.handle('setup-done', () => {
+  delete settings.setup;
+  flush();
+  listen().then(refresh);
+  startBeacon();
+  win?.loadFile(path.join(__dirname, 'ui/window.html'));
+});
+ipcMain.handle('folder-access', () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders'));
 
 const screenAccess = () => (mac ? systemPreferences.getMediaAccessStatus('screen') === 'granted' : true);
 
@@ -149,7 +236,7 @@ function snapshot() {
     onDesktop: settings.saveDir === app.getPath('desktop'),
     screenAccess: screenAccess(),
     address: server?.address && server.port ? `${server.address}:${server.port}` : null,
-    canCode: !!server?.code, code,
+    canCode: !!server?.code, code, setup: setupState(),
     phones: settings.phones.map(({ id, name, platform, pairedAt, lastSeen }) => (
       { id, name, platform, pairedAt, lastSeen, online: !!server?.online.has(id) })),
     landings: settings.landings.map(({ xfer, name, size, at, from, to, ms }) => ({ xfer, name, size, at, from, to, ms })),
@@ -201,12 +288,12 @@ ipcMain.handle('preview', () => preview());
 
 // ---------- sending to the phone ----------
 
-const helperFile = () => (app.isPackaged ? path.join(process.resourcesPath, 'flash-helper') : asset('flash-helper'));
+const helperFile = () => (app.isPackaged ? path.join(process.resourcesPath, 'flash-helper') : process.env.FLASH_HELPER ?? asset('flash-helper'));
 const bundle = () => process.execPath.replace(/\/Contents\/MacOS\/[^/]+$/, '');
 let inFinder = null; // null when Flash can't tell, or isn't installed where Finder could keep it
 
 async function checkFinder() {
-  if (!mac || !app.isPackaged || !app.isInApplicationsFolder()) return;
+  if (!mac || !real || canMove()) return;
   inFinder = { there: true, missing: false }[await finder(helperFile(), 'status', bundle())] ?? null;
 }
 
@@ -220,9 +307,17 @@ async function toggleFinder() {
     detail: 'Open Finder windows close and Finder comes straight back. Your files and anything being copied elsewhere are not touched.',
     buttons: ['Restart Finder', 'Later'], defaultId: 0, cancelId: 1,
   });
-  if (response === 0) await new Promise((r) => execFile('/usr/bin/killall', ['Finder'], () => setTimeout(r, 800)));
+  if (response === 0) await restartFinder();
   await checkFinder();
   refresh();
+}
+
+const restartFinder = () => (app.isPackaged ? new Promise((r) => execFile('/usr/bin/killall', ['Finder'], () => setTimeout(r, 800))) : null);
+
+/** The same without the second question, for the welcome step that has just explained it. */
+async function changeFinder(action) {
+  if (await finder(helperFile(), action, bundle()) === 'changed') await restartFinder();
+  await checkFinder();
 }
 
 /** A square-ish preview, the same one Finder shows, for the panel and the phone's shelf. */
@@ -532,7 +627,7 @@ function startTray() {
 function updateTray() {
   if (!tray) return;
   const on = settings.phones.filter((p) => server?.online.has(p.id)).map((p) => p.name);
-  const status = on.length ? `Connected to ${on.join(', ')}` : server?.address ? 'Waiting for your phone' : 'Not on a network';
+  const status = on.length ? `Connected to ${on.join(', ')}` : settings.setup && !server?.port ? 'Open Flash to set it up' : server?.address ? 'Waiting for your phone' : 'Not on a network';
   tray.setToolTip(`Flash: ${status}`);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: status, enabled: false },

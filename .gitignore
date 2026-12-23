@@ -7,3 +7,5 @@ desktop/build/flash-helper
 .kotlin/
 local.properties
 .DS_Store
+desktop/pack/
+github/

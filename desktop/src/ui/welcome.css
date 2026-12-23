@@ -1,0 +1,26 @@
+main { min-height: 100vh; display: flex; flex-direction: column; padding-top: 48px; }
+header { display: block; text-align: center; margin: 0 0 22px; }
+header img { display: block; margin: 0 auto 10px; }
+h1 { font-size: 25px; margin-bottom: 4px; }
+header p { max-width: 360px; margin: auto; font-size: 13.5px; }
+ol { list-style: none; padding: 0; }
+li { display: flex; gap: 13px; padding: 13px 16px; }
+li + li { border-top: 1px solid var(--line); }
+li.current { background: #ffffff08; }
+li.todo:not(.current) { opacity: .5; }
+.mark { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #55555d; display: grid; place-items: center; font-size: 12px; font-weight: 650; color: var(--dim); }
+.current .mark { border-color: var(--accent); color: var(--accent); }
+.done .mark { background: var(--on); border-color: var(--on); color: #06210a; }
+.busy .mark { border-color: var(--accent) transparent transparent; animation: turn .9s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+li .text strong { line-height: 24px; }
+li .text span { font-size: 12.5px; }
+.does { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.does button { min-height: 32px; padding: 6px 16px; }
+button.quiet { background: none; border-color: transparent; color: var(--dim); }
+.code { font-size: 22px; }
+#ready { margin-bottom: 18px; }
+footer { margin-top: auto; padding-top: 18px; text-align: center; }
+footer button { min-height: 36px; padding: 7px 26px; font-size: 13.5px; }
+@media (prefers-reduced-motion: reduce) { .busy .mark { animation-duration: 3s; } }
+.does button.quiet:first-child { margin-left: -16px; }

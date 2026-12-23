@@ -6,15 +6,13 @@ Both devices need to be on the same Wi‑Fi. Nothing goes through the internet.
 
 ## Install
 
-The finished apps are too big for this repository, so `dist/` is not in it. Build them as described [below](#build).
+**Mac** (Apple Silicon, macOS 13 or newer): open `dist/Flash-0.4.0-mac-arm64.dmg` and drag Flash to Applications.
+**Android** (10 or newer): copy `dist/Flash-0.4.0-android.apk` to the phone, open it, and allow installing from that source.
 
-**Mac** (Apple Silicon, macOS 13 or newer): open `dist/Flash-0.3.1-mac-arm64.dmg` and drag Flash to Applications.
-**Android** (10 or newer): copy `dist/Flash-0.3.1-android.apk` to the phone, open it, and allow installing from that source.
-
-The first time Flash opens, macOS asks two things. Click **Allow** on both:
-
-- *Find devices on local networks*: lets the phone find this Mac by itself.
-- *Use Bluetooth*: finds it even on Wi‑Fi that hides devices from each other. You can turn this off in Flash.
+The first time, macOS stops Flash because Apple hasn't checked it: System Settings > Privacy & Security > Open Anyway.
+Then a welcome window goes through the folder, the Wi‑Fi, Bluetooth, the icon in Finder and the first phone, one click each.
+macOS is never made to ask anything before that click (`desktop/src/setup.js`). The phone has a welcome screen that does the same.
+Neither shows up where Flash was used before.
 
 ## Use
 
@@ -71,9 +69,13 @@ networks). Turn on the phone's hotspot and connect the Mac to it.
 
 ## Build
 
+`npm run dist` ships a shrunken copy of `src/` without comments or readable names (`desktop/scripts/pack.js`).
+The public page lives in `github/`, a repository of its own with only the finished apps. This code is not published anywhere.
+
 ```
 cd desktop && npm install && npm test && npm run dist          # Mac app, into dist/ (needs Xcode's Command Line Tools)
 cd android && ./gradlew testDebugUnitTest assembleRelease      # APK, in app/build/outputs/apk/release
+cd desktop && npx electron test/welcome.js <folder>                    # the welcome steps, with pictures of each
 cd desktop && npm run icon                                     # icons, from design/icon.html
 cd desktop && npx electron test/smooth.js                      # how smooth and how light the animation is
 ```

@@ -30,6 +30,7 @@ function openSettings(dir, defaults) {
   if (!Array.isArray(data.phones)) data.phones = [];
   if (!Array.isArray(data.landings)) data.landings = [];
   if (!fs.existsSync(data.saveDir)) data.saveDir = defaults.saveDir;
+  if (!saved.saveDir) data.setup = {}; // the welcome steps already taken, until all of them are; see setup.js
   let timer = null;
   const flush = () => { clearTimeout(timer); timer = null; writeAtomic(file, data); };
   const save = () => { timer ??= setTimeout(flush, 200); };

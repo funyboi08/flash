@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
         var typing by remember { mutableStateOf(false) }
         var open by remember { mutableStateOf<ShelfItem?>(null) }
         val sending = model.items.any { it.busy }
-        AskWhenUseful(quiet = typing || model.pairing != Pairing.Idle)
+        AskWhenUseful(quiet = typing || model.welcome || model.pairing != Pairing.Idle)
         SideEffect {
             // A phone that falls asleep half way through a big file would drop the Wi-Fi.
             if (sending) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -84,7 +84,8 @@ class MainActivity : ComponentActivity() {
         }
 
         Box(Modifier.fillMaxSize().background(Ink.black)) {
-            if (model.computer == null) ConnectScreen(model) { typing = true }
+            if (model.welcome) WelcomeScreen(model)
+            else if (model.computer == null) ConnectScreen(model) { typing = true }
             else ShelfScreen(model, { open(it) { item -> open = item } }, { sheet = it }, { typing = true })
 
             NotePill(Modifier.align(Alignment.BottomCenter)) // under the menus, so it never covers a choice

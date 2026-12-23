@@ -1,7 +1,7 @@
 {
   "name": "flash-desktop",
   "productName": "Flash",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Flick files between your phone and your computer over Wi-Fi.",
   "author": "Flash",
   "private": true,
@@ -11,20 +11,25 @@
     "test": "node --test test/*.test.js",
     "icon": "electron ../design/render.js",
     "helper": "swiftc -O -target arm64-apple-macos13.0 native/helper.swift -o build/flash-helper",
-    "dist": "npm run helper && electron-builder --mac dmg --arm64"
+    "dist": "npm run helper && npm run pack && electron-builder --mac dmg --arm64",
+    "pack": "node scripts/pack.js"
   },
   "dependencies": {
     "selfsigned": "^5.5.0"
   },
   "devDependencies": {
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "terser": "5.51.4"
   },
   "build": {
     "appId": "app.flash.desktop",
     "productName": "Flash",
     "files": [
-      "src/**/*",
+      {
+        "from": "pack/src",
+        "to": "src"
+      },
       "build/tray*.png",
       "build/icon.png",
       "package.json"
@@ -66,7 +71,7 @@
     },
     "dmg": {
       "title": "Flash",
-      "format": "ULFO"
+      "format": "ULMO"
     },
     "extraResources": [
       {

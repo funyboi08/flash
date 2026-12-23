@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' file:">
+<title>Flash</title>
+<link rel="stylesheet" href="window.css">
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<div class="bar"></div>
+<main>
+  <header>
+    <img src="../../build/icon.png" alt="" width="88" height="88">
+    <h1 id="title">Welcome to Flash</h1>
+    <p id="intro">Send files between your phone and this Mac. Set it up once, in about a minute.</p>
+  </header>
+  <ol class="card" id="steps" aria-label="Setup"></ol>
+  <section id="ready" hidden>
+    <div class="card">
+      <div class="row"><div class="text"><strong>Phone to Mac</strong><span>On the phone, tap + to add a file. Press and hold it, carry it off the edge of the screen and let go.</span></div></div>
+      <div class="row"><div class="text"><strong>Mac to phone</strong><span id="how"></span></div></div>
+      <div class="row"><div class="text"><strong>Very big files</strong><span>Flash can link the two directly, which is much faster. This Mac has no internet until the file is across, then it comes back by itself.</span></div></div>
+    </div>
+  </section>
+  <footer><button id="done"></button></footer>
+</main>
+<script src="welcome.js"></script>
+</body>
+</html>

@@ -106,4 +106,11 @@ class FlashTest {
         assertTrue(DirectLink.Open("s", "p", "192.168.49.1").leadsTo("192.168.49.23"))
         assertFalse(DirectLink.Open("s", "p", "192.168.49.1").leadsTo("192.168.29.211"))
     }
+
+    @Test fun `asks only for what this Android version has, and never for the location`() {
+        assertEquals(emptyList<String>(), Needs.list(30))
+        assertEquals(listOf("android.permission.BLUETOOTH_SCAN"), Needs.list(31))
+        assertEquals(3, Needs.list(33).size)
+        for (sdk in 29..37) assertFalse(Needs.list(sdk).any { "LOCATION" in it })
+    }
 }

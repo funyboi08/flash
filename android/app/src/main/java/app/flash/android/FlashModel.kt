@@ -84,6 +84,9 @@ class FlashModel(private val app: Application) {
         private set
     var online by mutableStateOf(false)
         private set
+    /** Only a phone that never had Flash is welcomed. */
+    var welcome by mutableStateOf(known.isEmpty() && !prefs.getBoolean("welcomed", false))
+        private set
     var pairing by mutableStateOf<Pairing>(Pairing.Idle)
         private set
     var note by mutableStateOf<Note?>(null)
@@ -823,6 +826,14 @@ class FlashModel(private val app: Application) {
     /** Each permission is asked for once, at the moment it helps. */
     fun shouldAsk(permission: String): Boolean =
         app.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED && !prefs.getBoolean("asked $permission", false)
+
+    /** Everything on the welcome screen has been asked, whatever the answers were. */
+    fun welcomed(permissions: List<String>) {
+        permissions.forEach(::asked)
+        prefs.edit().putBoolean("welcomed", true).apply()
+        welcome = false
+        nudge.trySend(Unit)
+    }
 
     fun asked(permission: String) { prefs.edit().putBoolean("asked $permission", true).apply(); LinkService.refresh(app, this) }
 }
