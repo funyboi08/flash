@@ -13,7 +13,8 @@
     "test": "node --test test/*.test.js",
     "icon": "electron ../design/render.js",
     "helper": "swiftc -O -target arm64-apple-macos13.0 native/helper.swift -o build/flash-helper",
-    "dist": "npm run helper && npm run pack && electron-builder --mac dmg --arm64",
+    "shrink": "f=../dist/Flash-$npm_package_version-mac-arm64 && hdiutil convert $f.dmg -quiet -ov -format ULMO -o $f-small.dmg && mv $f-small.dmg $f.dmg",
+    "dist": "npm run helper && npm run pack && electron-builder --mac dmg --arm64 && npm run shrink",
     "pack": "node scripts/pack.js"
   },
   "dependencies": {
@@ -73,7 +74,7 @@
     },
     "dmg": {
       "title": "Flash",
-      "format": "ULMO"
+      "format": "ULFO"
     },
     "extraResources": [
       {
