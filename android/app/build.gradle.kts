@@ -18,7 +18,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Personal builds, installed straight from the APK. Use a real key before publishing.
+            // Installed straight from the APK. Every computer has its own debug key, so only the owner's builds update each other.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

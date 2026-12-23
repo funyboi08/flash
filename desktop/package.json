@@ -3,7 +3,9 @@
   "productName": "Flash",
   "version": "0.4.0",
   "description": "Flick files between your phone and your computer over Wi-Fi.",
-  "author": "Flash",
+  "author": "funyboi08",
+  "license": "MIT",
+  "repository": "github:funyboi08/flash",
   "private": true,
   "main": "src/main.js",
   "scripts": {

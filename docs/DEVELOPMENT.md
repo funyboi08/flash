@@ -1,38 +1,15 @@
-# Flash
+# How Flash works, and how to build it
 
-Press and hold a file on your phone, carry it off the edge, and it lands on your computer.
-Drop a file on Flash in Finder, and it lands on your phone.
-Both devices need to be on the same Wi‑Fi. Nothing goes through the internet.
+For setting up and using Flash, see the [README](../README.md).
 
-## Install
+- `desktop/`: the Mac app. `src/main.js` starts everything, `src/server.js` receives and sends files, `src/setup.js` is the
+  welcome window, `src/direct.js` and `native/helper.swift` are the direct link, `src/overlay/` is the landing animation.
+- `android/`: the phone app. `FlashModel.kt` holds the connection and the transfers, `Net.kt` the encryption and finding
+  the Mac, `DirectLink.kt` the phone's half of the direct link.
+- `design/`: the icon.
 
-**Mac** (Apple Silicon, macOS 13 or newer): open `dist/Flash-0.4.0-mac-arm64.dmg` and drag Flash to Applications.
-**Android** (10 or newer): copy `dist/Flash-0.4.0-android.apk` to the phone, open it, and allow installing from that source.
-
-The first time, macOS stops Flash because Apple hasn't checked it: System Settings > Privacy & Security > Open Anyway.
-Then a welcome window goes through the folder, the Wi‑Fi, Bluetooth, the icon in Finder and the first phone, one click each.
-macOS is never made to ask anything before that click (`desktop/src/setup.js`). The phone has a welcome screen that does the same.
-Neither shows up where Flash was used before.
-
-## Use
-
-1. Open Flash on both. The phone shows "Hold your phone next to" and your Mac's name.
-2. Press and hold the white circle, then click **Allow** on the Mac. You only do this once.
-
-**Phone to Mac:** tap **+** to add photos, videos or files. Press and hold one, carry it past any edge, and let go.
-Pull it back to cancel. Or tap **•••** under a file and choose **Send**.
-
-**Mac to phone:** in Flash on the Mac, click **Add to Finder**. The Flash icon appears next to AirDrop at the top of
-every Finder window; drag files or folders onto it. You can also drop them on the menu bar icon or in Flash's window,
-or right-click a file and choose Open With > Flash. Photos arrive in Pictures/Flash on the phone, videos in
-Movies/Flash, everything else in Download/Flash. Folders arrive as a zip.
-
-If **Add to Finder** doesn't work, hold ⌘ and drag Flash from Applications onto the top of a Finder window.
-
-**Cancel a file on its way:** on the Mac, click **Cancel** in the small panel at the top right, or in the menu bar menu.
-On the phone, tap the **✕** in the ring, or **•••** > **Cancel**. The original stays where it is.
-
-Files arrive even while Flash is closed on the phone. Turn that off under **•••** > **Receive in the background**.
+A new Mac or phone gets a welcome window that explains each permission. macOS is never made to ask anything before the
+person has clicked. Neither shows up where Flash was used before.
 
 ## Big files
 
@@ -69,13 +46,14 @@ networks). Turn on the phone's hotspot and connect the Mac to it.
 
 ## Build
 
-`npm run dist` ships a shrunken copy of `src/` without comments or readable names (`desktop/scripts/pack.js`).
-The public page lives in `github/`, a repository of its own with only the finished apps. This code is not published anywhere.
+The Mac app that `npm run dist` makes carries a smaller copy of `src/`, made by `desktop/scripts/pack.js`.
+It is not notarized by Apple, and the APK is signed with the debug key of the computer that builds it. An APK you build
+yourself therefore can't update a Flash from the releases page: uninstall that one first.
 
 ```
 cd desktop && npm install && npm test && npm run dist          # Mac app, into dist/ (needs Xcode's Command Line Tools)
 cd android && ./gradlew testDebugUnitTest assembleRelease      # APK, in app/build/outputs/apk/release
-cd desktop && npx electron test/welcome.js <folder>                    # the welcome steps, with pictures of each
+cd desktop && npx electron test/welcome.js <folder>             # the welcome steps, with pictures of each
 cd desktop && npm run icon                                     # icons, from design/icon.html
 cd desktop && npx electron test/smooth.js                      # how smooth and how light the animation is
 ```
