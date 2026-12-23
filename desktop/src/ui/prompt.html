@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' file:">
+<title>Flash</title>
+<link rel="stylesheet" href="window.css">
+<link rel="stylesheet" href="prompt.css">
+</head>
+<body>
+<div class="ask" role="alertdialog" aria-labelledby="who" aria-describedby="what">
+  <img src="../../build/icon.png" alt="" width="52" height="52">
+  <div>
+    <strong id="who"></strong>
+    <p id="what">It will be able to send files to this computer until you forget it.</p>
+  </div>
+  <footer><button id="no">Don’t Allow</button><button id="yes" class="primary">Allow</button></footer>
+</div>
+<script src="prompt.js"></script>
+</body>
+</html>

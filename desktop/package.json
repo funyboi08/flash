@@ -1,0 +1,82 @@
+{
+  "name": "flash-desktop",
+  "productName": "Flash",
+  "version": "0.3.1",
+  "description": "Flick files between your phone and your computer over Wi-Fi.",
+  "author": "Flash",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "icon": "electron ../design/render.js",
+    "helper": "swiftc -O -target arm64-apple-macos13.0 native/helper.swift -o build/flash-helper",
+    "dist": "npm run helper && electron-builder --mac dmg --arm64"
+  },
+  "dependencies": {
+    "selfsigned": "^5.5.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.flash.desktop",
+    "productName": "Flash",
+    "files": [
+      "src/**/*",
+      "build/tray*.png",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "../dist"
+    },
+    "artifactName": "Flash-${version}-mac-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.icns",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSLocalNetworkUsageDescription": "Flash uses your Wi-Fi so your phone and this computer can find each other and exchange files.",
+        "NSDownloadsFolderUsageDescription": "Flash saves the files you send from your phone here.",
+        "NSDesktopFolderUsageDescription": "Flash saves the files you send from your phone here.",
+        "NSDocumentsFolderUsageDescription": "Flash saves the files you send from your phone here.",
+        "NSAppleEventsUsageDescription": "Flash asks Finder to put a file's icon where it landed on your desktop.",
+        "NSBluetoothAlwaysUsageDescription": "Flash uses Bluetooth so your phone can find this computer when the Wi-Fi hides them from each other.",
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Any file",
+            "CFBundleTypeRole": "Viewer",
+            "CFBundleTypeExtensions": [
+              "*"
+            ],
+            "CFBundleTypeOSTypes": [
+              "****",
+              "fold",
+              "disk"
+            ]
+          }
+        ]
+      },
+      "minimumSystemVersion": "13.0"
+    },
+    "dmg": {
+      "title": "Flash",
+      "format": "ULFO"
+    },
+    "extraResources": [
+      {
+        "from": "build/flash-helper",
+        "to": "flash-helper"
+      }
+    ],
+    "electronLanguages": [
+      "en"
+    ],
+    "compression": "maximum"
+  }
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' file: data:">
+<title>Flash</title>
+<link rel="stylesheet" href="window.css">
+<link rel="stylesheet" href="send.css">
+</head>
+<body>
+<div class="panel" id="panel" role="status">
+  <div class="top">
+    <div class="thumb" id="thumb"><img src="../../build/icon.png" alt="" width="46" height="46"></div>
+    <div class="text"><strong id="title"></strong><span id="sub"></span></div>
+    <button id="stop">Cancel</button>
+    <button id="close" aria-label="Close" hidden><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="phones" id="phones" hidden></div>
+  <button id="again" class="primary" hidden>Try again</button>
+  <div class="bar2" id="bar"><i id="fill"></i></div>
+</div>
+<script src="send.js"></script>
+</body>
+</html>

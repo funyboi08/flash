@@ -1,0 +1,14 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+
+const CALLS = ['state', 'set', 'pick-folder', 'code', 'forget', 'reveal', 'screen-access', 'preview', 'pair-answer', 'direct-answer',
+  'send-files', 'choose-files', 'finder', 'network-access', 'bluetooth-access', 'outbox', 'outbox-cancel', 'outbox-choose', 'outbox-retry', 'outbox-close',
+  'inbox', 'inbox-cancel'];
+const SENDS = ['overlay-idle', 'overlay-spot'];
+const EVENTS = ['state', 'phone', 'question', 'carry', 'progress', 'landed', 'failed', 'pairing', 'flash', 'screen', 'shown', 'outbox', 'inbox'];
+
+contextBridge.exposeInMainWorld('flash', {
+  call: (name, ...args) => (CALLS.includes(name) ? ipcRenderer.invoke(name, ...args) : Promise.reject(new Error(name))),
+  send: (name, ...args) => { if (SENDS.includes(name)) ipcRenderer.send(name, ...args); },
+  pathOf: (file) => webUtils.getPathForFile(file),
+  on: (name, fn) => { if (EVENTS.includes(name)) ipcRenderer.on(name, (_e, data) => fn(data)); },
+});

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+!desktop/build/
+desktop/build/flash-helper
+.gradle/
+.kotlin/
+local.properties
+.DS_Store

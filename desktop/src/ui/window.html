@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' file:">
+<title>Flash</title>
+<link rel="stylesheet" href="window.css">
+</head>
+<body>
+<div class="bar"></div>
+<main>
+  <header>
+    <img src="../../build/icon.png" alt="" width="64" height="64">
+    <div>
+      <h1>Flash</h1>
+      <p>Carry a file off your phone and it lands here. Drop one here and it lands on your phone.</p>
+    </div>
+  </header>
+
+  <h2>Connection</h2>
+  <section class="card live" id="live">
+    <div class="row">
+      <div class="text"><strong id="status"></strong><span id="status-sub"></span></div>
+      <span class="dot" id="dot" aria-hidden="true"></span>
+    </div>
+    <div class="row" id="blocked" hidden>
+      <div class="text"><strong>macOS is keeping Flash off your Wi‑Fi</strong><span>Turn on Flash under Local Network, so your phone can find this computer by itself.</span></div>
+      <button class="primary" id="allow-network">Open Settings</button>
+    </div>
+    <div class="row" id="last" hidden>
+      <div class="text"><strong>Last file</strong><span id="last-sub"></span></div>
+      <span class="chip" id="last-speed"></span>
+    </div>
+  </section>
+
+  <h2>Send to phone</h2>
+  <section class="card">
+    <div class="drop" id="drop">
+      <div class="text"><strong id="drop-title">Drop files here</strong><span id="drop-sub"></span></div>
+      <button id="choose">Choose…</button>
+    </div>
+    <div class="row" id="finder-row">
+      <div class="text"><strong>Flash icon in Finder</strong><span id="finder-sub"></span></div>
+      <button id="finder"></button>
+    </div>
+  </section>
+
+  <h2>This computer</h2>
+  <section class="card">
+    <div class="row">
+      <div class="text"><label for="name">Name</label><span>Shown on your phone</span></div>
+      <input id="name" type="text" maxlength="60" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="row">
+      <div class="text"><strong>Address</strong><span>Phones on this Wi‑Fi find it by themselves</span></div>
+      <span class="chip mono" id="address"></span>
+    </div>
+    <div class="row">
+      <div class="text"><strong>Save files to</strong><span id="folder"></span></div>
+      <button id="pick">Change…</button>
+    </div>
+  </section>
+
+  <h2>Wi‑Fi</h2>
+  <section class="card">
+    <div class="row">
+      <div class="text"><strong id="l-disc">Let phones find this computer</strong><span>Turn off to hide it from new phones. Paired phones still connect.</span></div>
+      <button class="switch" role="switch" data-key="discoverable" aria-labelledby="l-disc"></button>
+    </div>
+    <div class="row" id="bluetooth-row">
+      <div class="text"><strong id="l-bt">Be found over Bluetooth too</strong><span id="bt-sub"></span></div>
+      <button id="allow-bluetooth" hidden>Open Settings</button>
+      <button class="switch" role="switch" data-key="bluetooth" aria-labelledby="l-bt"></button>
+    </div>
+    <div class="row" id="direct-row">
+      <div class="text"><strong id="l-direct">Direct link for big files</strong><span id="direct-sub"></span></div>
+      <button class="switch" role="switch" data-key="direct" aria-labelledby="l-direct"></button>
+    </div>
+    <div class="row">
+      <div class="text"><strong>Phone can’t find it?</strong><span id="code-sub"></span></div>
+      <button id="code"></button>
+    </div>
+  </section>
+
+  <h2>Landing</h2>
+  <section class="card">
+    <div class="row">
+      <div class="text"><strong id="l-edge">Files come in from</strong><span>Auto follows your hand</span></div>
+      <div class="seg" role="radiogroup" aria-labelledby="l-edge" id="edge"></div>
+    </div>
+    <div class="row">
+      <div class="text"><strong id="l-ripple">Ripple the screen itself</strong><span id="ripple-sub"></span></div>
+      <button id="access" hidden>Allow…</button>
+      <button class="switch" role="switch" data-key="ripple" aria-labelledby="l-ripple"></button>
+    </div>
+    <div class="row" id="place-row">
+      <div class="text"><strong id="l-place">Put the file where it lands</strong><span id="place-sub"></span></div>
+      <button class="switch" role="switch" data-key="place" aria-labelledby="l-place"></button>
+    </div>
+    <div class="row">
+      <div class="text"><strong id="l-flash">Flash on connect and receive</strong><span>A quick white glow across the screen</span></div>
+      <button class="switch" role="switch" data-key="flash" aria-labelledby="l-flash"></button>
+    </div>
+    <div class="row">
+      <div class="text"><strong>Preview</strong><span>See a file land without your phone</span></div>
+      <button class="primary" id="preview">Preview landing</button>
+    </div>
+  </section>
+
+  <h2>Paired phones</h2>
+  <section class="card" id="phones"></section>
+
+  <h2>Recent files</h2>
+  <section class="card" id="landings"></section>
+</main>
+<script src="window.js"></script>
+</body>
+</html>
