@@ -8,7 +8,7 @@
 
 ### [⬇ Download for Mac](https://github.com/funyboi08/flash/releases/latest/download/Flash-Mac.dmg) &nbsp;&nbsp;·&nbsp;&nbsp; [⬇ Download for Android](https://github.com/funyboi08/flash/releases/latest/download/Flash-Android.apk)
 
-[All versions](https://github.com/funyboi08/flash/releases) · Free · [Open source](LICENSE)
+[What's new](CHANGELOG.md) · [All versions](https://github.com/funyboi08/flash/releases) · Free · [Open source](LICENSE)
 
 </div>
 
