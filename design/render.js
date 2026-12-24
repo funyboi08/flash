@@ -51,6 +51,22 @@ app.whenReady().then(async () => {
     write(path.join(res, `mipmap-${name}`, 'ic_launcher_foreground.png'), scaled(fg, px));
   }
 
+  // One icon file for the button in Finder, with a second one for dark windows inside it. macOS picks.
+  const parts = [];
+  for (const mode of ['light', 'dark']) {
+    const button = await shot('finder.html', { mode }, 1024);
+    for (const s of [16, 32, 128, 256]) {
+      write(path.join(set, `icon_${s}x${s}.png`), scaled(button, s));
+      write(path.join(set, `icon_${s}x${s}@2x.png`), scaled(button, s * 2));
+    }
+    execFileSync('iconutil', ['-c', 'icns', set, '-o', path.join(out, 'finder.icns')]);
+    fs.rmSync(set, { recursive: true });
+    parts.push(fs.readFileSync(path.join(out, 'finder.icns')).subarray(8));
+  }
+  const head = (tag, length) => { const b = Buffer.alloc(8); Buffer.from(tag, 'latin1').copy(b); b.writeUInt32BE(length + 8, 4); return b; };
+  const dark = Buffer.concat([head('\xfd\xd9\x2f\xa8', parts[1].length), parts[1]]);
+  write(path.join(out, 'finder.icns'), Buffer.concat([head('icns', parts[0].length + dark.length), parts[0], dark]));
+
   const tray = await shot('tray.html', {}, 1024);
   write(path.join(out, 'trayTemplate.png'), scaled(tray, 18));
   write(path.join(out, 'trayTemplate@2x.png'), scaled(tray, 36));

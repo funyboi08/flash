@@ -17,6 +17,7 @@
 Flash is like AirDrop, but between an **Android phone** and a **Mac**.
 
 - **Phone to Mac:** hold a file on your phone, carry it off the edge of the screen, and it lands on your Mac.
+- **From any app:** tap **Share** in your gallery or file manager and choose Flash.
 - **Mac to phone:** drag a file onto the Flash icon in Finder, and it lands on your phone.
 - **Fast with big files:** Flash can link the two devices directly instead of going through your router. In a real test that was [about 8 times faster](#how-fast-is-it).
 - **Private:** files go straight from one device to the other, encrypted. There is no account, no cloud and no size limit.
@@ -105,6 +106,8 @@ Done! From now on they find each other by themselves.
 
 It lands in your Mac's Downloads folder. You can also tap **•••** under a file and choose **Send**.
 
+**From your gallery or any other app:** pick one or more files there, tap **Share** and choose **Flash**. They go straight to your Mac.
+
 ### Send from your Mac to your phone
 
 Drag files or folders onto the **Flash icon at the top of any Finder window**. You can also drop them on the Flash icon in the menu bar, or into Flash's window.
@@ -149,7 +152,7 @@ Many of these networks keep devices apart. Turn on your phone's **hotspot**, con
 Flash has to be running on the Mac. To start it automatically, click the bolt in the menu bar and turn on **Open at Login**.
 
 **The Flash icon isn't in Finder**
-Open Flash on the Mac and click **Add to Finder**. If that doesn't help, hold **⌘** and drag Flash from Applications onto the top of a Finder window.
+Open Flash on the Mac and click **Add to Finder**. If that doesn't help, hold **⌘** and drag Flash from Applications onto the top of a Finder window. The next time Flash starts, it turns it into the round button.
 
 **macOS asks for permission again after an update**
 That can happen with a new version. Click **Allow** again.

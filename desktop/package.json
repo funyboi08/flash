@@ -1,7 +1,7 @@
 {
   "name": "flash-desktop",
   "productName": "Flash",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Flick files between your phone and your computer over Wi-Fi.",
   "author": "funyboi08",
   "license": "MIT",
@@ -12,7 +12,7 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "icon": "electron ../design/render.js",
-    "helper": "swiftc -O -target arm64-apple-macos13.0 native/helper.swift -o build/flash-helper && npm run glass",
+    "helper": "swiftc -O -target arm64-apple-macos13.0 native/helper.swift -o build/flash-helper && swiftc -O -target arm64-apple-macos13.0 native/button.swift -o build/flash-button && npm run glass",
     "glass": "clang++ -std=c++17 -fobjc-arc -O2 -bundle -undefined dynamic_lookup -target arm64-apple-macos13.0 -I \"$(node -p \"require('path').resolve(process.execPath, '../../include/node')\")\" -framework AppKit native/glass.mm -o build/flash-glass.node",
     "shrink": "f=../dist/Flash-$npm_package_version-mac-arm64 && hdiutil convert $f.dmg -quiet -ov -format ULMO -o $f-small.dmg && mv $f-small.dmg $f.dmg",
     "dist": "npm run helper && npm run pack && electron-builder --mac dmg --arm64 && npm run shrink",
@@ -51,9 +51,9 @@
       "extendInfo": {
         "LSUIElement": true,
         "NSLocalNetworkUsageDescription": "Flash uses your Wi-Fi so your phone and this computer can find each other and exchange files.",
-        "NSDownloadsFolderUsageDescription": "Flash saves the files you send from your phone here.",
-        "NSDesktopFolderUsageDescription": "Flash saves the files you send from your phone here.",
-        "NSDocumentsFolderUsageDescription": "Flash saves the files you send from your phone here.",
+        "NSDownloadsFolderUsageDescription": "Flash saves files from your phone here, and sends the ones you drop on it.",
+        "NSDesktopFolderUsageDescription": "Flash saves files from your phone here, and sends the ones you drop on it.",
+        "NSDocumentsFolderUsageDescription": "Flash saves files from your phone here, and sends the ones you drop on it.",
         "NSAppleEventsUsageDescription": "Flash asks Finder to put a file's icon where it landed on your desktop.",
         "NSBluetoothAlwaysUsageDescription": "Flash uses Bluetooth so your phone can find this computer when the Wi-Fi hides them from each other.",
         "CFBundleDocumentTypes": [
@@ -81,6 +81,14 @@
       {
         "from": "build/flash-helper",
         "to": "flash-helper"
+      },
+      {
+        "from": "build/flash-button",
+        "to": "flash-button"
+      },
+      {
+        "from": "build/finder.icns",
+        "to": "finder.icns"
       },
       {
         "from": "build/flash-glass.node",

@@ -92,8 +92,11 @@ app.whenReady().then(async () => {
   await checkFinder();
   if (settings.setup?.folder === 'asked') checkFolder();
   refresh();
-  if (!app.getLoginItemSettings().wasOpenedAtLogin && !dropped.length) openWindow();
+  const byHand = !app.getLoginItemSettings().wasOpenedAtLogin && !dropped.length;
+  if (byHand) openWindow();
   handOver();
+  if (iconLost && !settings.setup) await repairIcon(byHand);
+  else if (inFinder) await toolbar('add'); // brings the button there up to date
 });
 
 /** From here on phones can find this computer. The first time ever, macOS asks whether that's all right. */
@@ -198,8 +201,8 @@ const steps = {
     refresh();
     await changeFinder('add');
     addingToFinder = false;
-    // A Finder that has never saved its toolbar can't be helped from here. Show Flash, ready to be dragged there.
-    if (!inFinder) shell.showItemInFolder(bundle());
+    // A Finder that has never saved its toolbar can't be helped from here. Show the button, ready to be dragged there.
+    if (!inFinder) shell.showItemInFolder(fs.existsSync(button()) ? button() : bundle());
   },
   phone: () => { codeUntil = Date.now() + 120_000; setTimeout(refresh, 120_500); },
 };
@@ -295,23 +298,43 @@ ipcMain.handle('preview', () => preview());
 
 const helperFile = () => (app.isPackaged ? path.join(process.resourcesPath, 'flash-helper') : process.env.FLASH_HELPER ?? asset('flash-helper'));
 const bundle = () => process.execPath.replace(/\/Contents\/MacOS\/[^/]+$/, '');
+const button = () => path.join(app.getPath('userData'), 'Finder', 'Flash.app'); // stays put when Flash itself is replaced
+const toolbar = (action) => finder(helperFile(), action, bundle(), button());
 let inFinder = null; // null when Flash can't tell, or isn't installed where Finder could keep it
+let iconLost = false; // the icon is there, but belongs to the Flash before an update
 
 async function checkFinder() {
   if (!mac || !real || canMove()) return;
-  inFinder = { there: true, missing: false }[await finder(helperFile(), 'status', bundle())] ?? null;
+  const status = await toolbar('status');
+  inFinder = { there: true, missing: false, lost: false }[status] ?? null;
+  iconLost = status === 'lost';
+}
+
+/** After an update: the icon the person once put there leads to the new Flash again, in the same place. */
+async function repairIcon(ask) {
+  if (await toolbar('add') !== 'changed') return;
+  await checkFinder();
+  refresh();
+  if (!ask) return; // it works from the next time Finder starts
+  if (win && !win.isVisible()) await new Promise((r) => win.once('show', r));
+  await askRestart('Restart Finder to finish the update?', 'The Flash icon in Finder still belongs to the old version. ');
 }
 
 async function toggleFinder() {
   if (inFinder === null) return;
   const adding = !inFinder;
-  await finder(helperFile(), adding ? 'add' : 'remove', bundle());
-  // Finder only reads its toolbar when it starts.
-  const { response } = await dialog.showMessageBox(win, {
-    type: 'question', message: adding ? 'Restart Finder to show the Flash icon?' : 'Restart Finder to take the icon away?',
-    detail: 'Open Finder windows close and Finder comes straight back. Your files and anything being copied elsewhere are not touched.',
+  await toolbar(adding ? 'add' : 'remove');
+  await askRestart(adding ? 'Restart Finder to show the Flash icon?' : 'Restart Finder to take the icon away?');
+}
+
+/** Finder only reads its toolbar when it starts. */
+async function askRestart(message, why = '') {
+  const question = {
+    type: 'question', message,
+    detail: `${why}Open Finder windows close and Finder comes straight back. If Finder is copying something, choose Later.`,
     buttons: ['Restart Finder', 'Later'], defaultId: 0, cancelId: 1,
-  });
+  };
+  const { response } = await (win ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question));
   if (response === 0) await restartFinder();
   await checkFinder();
   refresh();
@@ -321,7 +344,7 @@ const restartFinder = () => (app.isPackaged ? new Promise((r) => execFile('/usr/
 
 /** The same without the second question, for the welcome step that has just explained it. */
 async function changeFinder(action) {
-  if (await finder(helperFile(), action, bundle()) === 'changed') await restartFinder();
+  if (await toolbar(action) === 'changed') await restartFinder();
   await checkFinder();
 }
 

@@ -185,7 +185,7 @@ class FlashModel(private val app: Application) {
         if (stayReady && computer != null) return
         sleep = scope.launch {
             delay(20_000)
-            while (uploads.values.any { it.isActive } || landings.values.any { it.isActive }) delay(1000)
+            while (uploads.values.any { it.isActive } || landings.values.any { it.isActive } || courier?.isActive == true) delay(1000)
             awake?.cancel()
             online = false
         }
@@ -440,28 +440,74 @@ class FlashModel(private val app: Application) {
 
     // ---------- the shelf ----------
 
-    fun add(uris: List<Uri>) {
-        scope.launch {
-            val new = withContext(Dispatchers.IO) { uris.map { ShelfItem.from(app.contentResolver, it) } }
-            items.addAll(0, new.filterNotNull())
-            saveShelf()
-            new.filterNotNull().forEach(::loadPicture)
-            if (null in new) note = Note("Some files couldn’t be opened.", bad = true)
-        }
+    fun add(uris: List<Uri>) { scope.launch { put(uris) } }
+
+    private suspend fun put(uris: List<Uri>): List<ShelfItem> {
+        val new = withContext(Dispatchers.IO) { uris.map { ShelfItem.from(app.contentResolver, it) } }
+        val good = new.filterNotNull()
+        items.addAll(0, good)
+        saveShelf()
+        good.forEach(::loadPicture)
+        if (null in new) note = Note("Some files couldn’t be opened.", bad = true)
+        return good
     }
 
     private fun loadPicture(item: ShelfItem) {
-        scope.launch(Dispatchers.IO) { item.loadPicture(app.contentResolver) }
+        item.loading = scope.launch(Dispatchers.IO) { item.loadPicture(app.contentResolver) }
     }
 
     fun remove(item: ShelfItem) { items.remove(item); saveShelf() }
     fun clear() { items.removeAll { !it.busy }; saveShelf() }
     private fun saveShelf() = prefs.edit().putString("shelf", ShelfItem.listToJson(items)).apply()
 
+    // ---------- shared from other apps ----------
+
+    /** Shared files that still have to go, in their order. */
+    private val waiting = ArrayDeque<ShelfItem>()
+    private var courier: Job? = null
+
+    /** From the share menu of the gallery or any other app: onto the shelf and straight on to the computer. */
+    fun share(uris: List<Uri>) {
+        if (uris.isEmpty()) { note = Note("Flash sends photos, videos and files. There was no file in this.", bad = true); return }
+        scope.launch {
+            waiting.addAll(put(uris))
+            if (courier?.isActive != true) courier = scope.launch { deliver() }
+        }
+    }
+
+    /** One file after the other, so that many photos don't get in each other's way. */
+    private suspend fun deliver() {
+        var sent = 0
+        var failed = 0
+        while (true) {
+            val item = waiting.firstOrNull() ?: break
+            if (item in items && !item.busy) {
+                if (!online && !reached()) { waiting.clear(); return }
+                withTimeoutOrNull(1500) { item.loading?.join() } // the card on the computer shows its picture
+                val xfer = throwOver(item, alone = sent == 0 && waiting.size == 1) ?: continue // just lost the connection
+                uploads[xfer]?.join()
+                if (item !in items) sent++ else if (waiting.isNotEmpty()) failed++ // stopping them empties the queue
+            }
+            waiting.remove(item)
+        }
+        val name = computer?.name ?: "your computer"
+        if (failed > 0 && sent + failed > 1) note = Note("$sent of ${sent + failed} files landed on $name. The others are still on your shelf.", bad = true)
+        else if (sent > 1) note = Note("$sent files landed on $name")
+    }
+
+    /** Waits for the computer, longer when it still has to be paired. Without it the files stay on the shelf. */
+    private suspend fun reached(): Boolean {
+        val pairing = computer == null
+        if (pairing) note = Note("Connect your computer first. Then your files are sent.")
+        val there = withTimeoutOrNull(if (pairing) 600_000L else 45_000L) { snapshotFlow { online }.first { it } } != null
+        if (!there) note = Note("${computer?.name ?: "Your computer"} can’t be reached. Your files are waiting on the shelf.", bad = true)
+        return there
+    }
+
     // ---------- carrying and sending ----------
 
-    /** The card is off the shelf. Its bytes start travelling now, so a drop feels instant. */
-    fun lift(item: ShelfItem): String? {
+    /** The card is off the shelf. Its bytes start travelling now, so a drop feels instant. [alone]: not one of many, so say when it is there. */
+    fun lift(item: ShelfItem, alone: Boolean = true): String? {
         val c = computer
         if (!online || c == null || item.busy) return null
         val xfer = UUID.randomUUID().toString()
@@ -478,7 +524,7 @@ class FlashModel(private val app: Application) {
             if (problem == null) {
                 items.remove(item)
                 saveShelf()
-                note = Note("Landed on ${c.name} · ${sizeText(item.size)} in ${secondsText(took)}")
+                if (alone) note = Note("Landed on ${c.name} · ${sizeText(item.size)} in ${secondsText(took)}")
             } else {
                 note = Note("${item.name} didn’t make it. $problem", bad = true)
             }
@@ -504,9 +550,11 @@ class FlashModel(private val app: Application) {
     fun cancel(item: ShelfItem) {
         val xfer = item.xfer ?: return
         if (item.sending) {
+            val rest = if (waiting.firstOrNull() === item) waiting.size - 1 else 0
+            if (rest > 0) waiting.clear() // shared together, stopped together
             putBack(xfer)
             item.sending = false
-            note = Note("Stopped sending ${item.name}.")
+            note = Note(if (rest > 0) "Stopped sending. The files are still on your shelf." else "Stopped sending ${item.name}.")
         } else if (item.arriving) {
             tellCancelled(xfer, JSONObject().put("t", "refused").put("xfer", xfer).put("message", "It was cancelled on the phone."))
             landings[xfer]?.cancel()
@@ -522,12 +570,14 @@ class FlashModel(private val app: Application) {
     }
 
     /** For anyone who would rather tap than carry. */
-    fun send(item: ShelfItem) {
-        val xfer = lift(item)
-        if (xfer == null) { notConnected(); return }
+    fun send(item: ShelfItem) { throwOver(item) ?: notConnected() }
+
+    private fun throwOver(item: ShelfItem, alone: Boolean = true): String? {
+        val xfer = lift(item, alone) ?: return null
         val r = Reach(Edge.Right, 1f, 0.5f, 0.5f)
         move(xfer, r)
         drop(item, xfer, r, 2.5f)
+        return xfer
     }
 
     fun notConnected() { note = Note("Not connected to ${computer?.name ?: "a computer"} yet.", bad = true) }

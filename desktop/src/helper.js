@@ -31,8 +31,9 @@ class Beacon {
   stop() { const c = this.child; this.child = null; c?.kill(); }
 }
 
-const finder = (helper, action, app) => new Promise((ok) => {
-  execFile(helper, ['finder', action, app], { timeout: 8000 }, (_e, out) => ok(String(out).trim() || 'failed'));
+/** [button] is the little app that stands in Finder's toolbar for [app], see native/button.swift. */
+const finder = (helper, action, app, button) => new Promise((ok) => {
+  execFile(helper, ['finder', action, app, button], { timeout: 8000 }, (_e, out) => ok(String(out).trim() || 'failed'));
 });
 
 /** Joins a phone's own Wi-Fi and, whatever happens, comes back afterwards. See direct.js. */

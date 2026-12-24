@@ -3,6 +3,7 @@ dist/
 build/
 !desktop/build/
 desktop/build/flash-helper
+desktop/build/flash-button
 .gradle/
 .kotlin/
 local.properties

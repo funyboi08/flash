@@ -1,8 +1,10 @@
 package app.flash.android
 
 import android.Manifest
+import android.content.ContentResolver
 import android.content.Intent
 import android.graphics.ImageDecoder
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.IntentCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -65,6 +68,16 @@ class MainActivity : ComponentActivity() {
         val clear = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(clear, clear)
         setContent { App() }
+        // Coming back to a screen that was once opened by sharing must not send the files again.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) takeShared(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); takeShared(intent) }
+
+    /** Files from another app's share menu go straight to the computer. */
+    private fun takeShared(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return
+        model.share(sharedFiles(intent))
     }
 
     override fun onStart() { super.onStart(); model.onForeground() }
@@ -83,6 +96,8 @@ class MainActivity : ComponentActivity() {
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
+        // Android lets Flash read shared files only as long as this screen exists, so leaving it must not end it.
+        BackHandler { moveTaskToBack(true) }
         val back = rememberBackdrop()
         Box(Modifier.fillMaxSize().background(Ink.black)) { Box(Modifier.fillMaxSize().behindGlass(back)) {
             if (model.welcome) WelcomeScreen(model)
@@ -169,6 +184,17 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(model.blooms) { if (model.blooms != bloomed) { bloomed = model.blooms; light.snapTo(0.95f); light.animateTo(0f, tween(750)) } }
         if (light.value > 0) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = light.value)))
     }
+}
+
+/** What another app shared. Only what that app offers through Android, never a path: it could lead to Flash's own files. */
+private fun sharedFiles(intent: Intent): List<Uri> {
+    val named = runCatching {
+        if (intent.action == Intent.ACTION_SEND) listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+        else IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+    }.getOrNull().orEmpty()
+    val clip = intent.clipData
+    val all = named.ifEmpty { (0 until (clip?.itemCount ?: 0)).mapNotNull { clip!!.getItemAt(it).uri } }
+    return all.filter { it.scheme == ContentResolver.SCHEME_CONTENT }.distinct()
 }
 
 @Composable

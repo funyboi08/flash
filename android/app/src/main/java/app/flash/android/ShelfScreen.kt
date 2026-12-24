@@ -122,7 +122,7 @@ fun ShelfScreen(model: FlashModel, onOpen: (ShelfItem) -> Unit, onSheet: ((@Comp
         if (model.items.isEmpty()) {
             Column(Modifier.align(Alignment.Center).padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Label("Your shelf is empty", size = 20.sp, weight = FontWeight.Bold)
-                Label("Tap + to add photos, videos or files. Then press and hold one and carry it off the edge.\n\nFiles dropped on Flash on your computer land here.", Modifier.padding(top = 8.dp), color = Ink.dim, align = TextAlign.Center)
+                Label("Tap + to add photos, videos or files. Then press and hold one and carry it off the edge.\n\nOr tap Share in your gallery or any other app and pick Flash.\n\nFiles dropped on Flash on your computer land here.", Modifier.padding(top = 8.dp), color = Ink.dim, align = TextAlign.Center)
             }
         }
         LazyVerticalGrid(

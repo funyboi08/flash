@@ -2,6 +2,21 @@
 
 [Download the latest version](https://github.com/funyboi08/flash/releases/latest)
 
+## 0.6.0 (24 December 2026)
+
+Share from any app on your phone, and a glass Flash button in Finder.
+
+- **Android:** Flash is now in the **share menu**. Pick photos, videos or files in your gallery, file manager or any other app, tap **Share** and choose **Flash**. They go straight to your Mac, one after the other. If the Mac can't be reached, they wait on your shelf.
+- **Mac:** the Flash icon in Finder is now a **round glass button** like the AirDrop button next to it. It changes with light and dark mode by itself.
+- **Mac:** after an update, the Flash icon in Finder could stay with the old version, and **Add to Finder** put a second icon next to it. Flash now repairs this when it starts. It asks once whether Finder may restart, because Finder only then shows the change.
+
+### How to update
+
+1. Quit Flash on the Mac (click the bolt in the menu bar).
+2. Install both new versions over the old ones. Don't uninstall Flash on the phone first. This way your devices stay paired.
+3. Your Mac may stop the new version the first time. Open **System Settings** > **Privacy & Security** and click **Open Anyway**. It may also ask for its permissions again.
+4. If the Flash icon is in your Finder, Flash asks whether Finder may restart. Click **Restart Finder**, and the new button is there.
+
 ## 0.5.0 (24 December 2026)
 
 A completely new look: **Liquid Glass**, on the Mac and on the phone.

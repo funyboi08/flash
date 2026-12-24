@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block}</style>
+<!--
+  The Flash button in Finder's toolbar: a round piece of glass like the buttons beside it. ?mode=light or dark; one icon file
+  carries both and macOS picks. Finder gives it 32 points, so everything is drawn for that size: 32 units are one point.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient>
+    <linearGradient id="rim" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0"/><stop offset="0.45"/><stop offset="1"/></linearGradient>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow id="shade" dx="0" dy="7" stdDeviation="9"/></filter>
+  </defs>
+  <g filter="url(#drop)"><circle id="disc" cx="512" cy="504" r="488" fill="url(#glass)"/></g>
+  <circle id="edge" cx="512" cy="504" r="488" fill="none" stroke-width="12"/>
+  <circle cx="512" cy="504" r="476" fill="none" stroke="url(#rim)" stroke-width="24"/>
+  <path id="bolt" transform="translate(512 504) scale(0.72) translate(-519 -512)" d="M620 110 L290 566 L486 566 L392 914 L748 440 L546 440 Z" fill="none" stroke-width="72" stroke-linejoin="round"/>
+</svg>
+<script>
+  const q = new URLSearchParams(location.search), dark = q.get('mode') === 'dark';
+  const $ = (id) => document.getElementById(id);
+  const stops = (id, list) => [...$(id).children].forEach((s, i) => { s.setAttribute('stop-color', list[i][0]); s.setAttribute('stop-opacity', list[i][1]); });
+  stops('glass', dark ? [['#fff', 0.09], ['#fff', 0.06]] : [['#fff', 0.96], ['#fff', 0.86]]);
+  stops('rim', dark ? [['#fff', 0.26], ['#fff', 0.05], ['#fff', 0.16]] : [['#fff', 1], ['#fff', 0.5], ['#fff', 1]]);
+  $('edge').setAttribute('stroke', dark ? 'rgba(0,0,0,.4)' : 'rgba(0,0,0,.15)');
+  $('shade').setAttribute('flood-color', '#000'); $('shade').setAttribute('flood-opacity', dark ? 0.3 : 0.2);
+  const ink = dark ? 'rgba(255,255,255,.96)' : 'rgba(0,0,0,.86)';
+  $('bolt').setAttribute('stroke', ink);
+</script>

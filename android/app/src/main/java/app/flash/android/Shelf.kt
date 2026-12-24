@@ -20,6 +20,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.util.UUID
+import kotlinx.coroutines.Job
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -39,6 +40,8 @@ class ShelfItem(val uri: Uri, val name: String, val size: Long, val mime: String
     /** What this trip is called between the phone and the computer. */
     var xfer: String? = null
 
+    /** Its picture being made. */
+    var loading: Job? = null
     /** A small copy of the picture, for the card on the computer's screen. */
     @Volatile var thumb: String? = null
 
