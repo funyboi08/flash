@@ -18,10 +18,21 @@ Flash is like AirDrop, but between an **Android phone** and a **Mac**.
 
 - **Phone to Mac:** hold a file on your phone, carry it off the edge of the screen, and it lands on your Mac.
 - **Mac to phone:** drag a file onto the Flash icon in Finder, and it lands on your phone.
-- **Big files too:** for large videos, Flash can link the two devices directly, which is much faster than going through a router.
+- **Fast with big files:** Flash can link the two devices directly instead of going through your router. In a real test that was [about 8 times faster](#how-fast-is-it).
 - **Private:** files go straight from one device to the other, encrypted. There is no account, no cloud and no size limit.
 
 <div align="center"><img src="images/phone.png" width="720" alt="Flash on an Android phone: the welcome screen, connecting to a Mac, and the files"></div>
+
+## How fast is it?
+
+The same 921 MB video, sent from a OnePlus Nord 5 to a MacBook, at the same desk:
+
+| | Time | Average speed |
+|---|---|---|
+| Over the home Wi‑Fi, through the router | 5 min 54 s | 2.6 MB/s |
+| **Over Flash's direct link** | **42 s** | **21.9 MB/s** |
+
+The Wi‑Fi signal at that desk was weak, which is exactly when the direct link helps most. On a strong Wi‑Fi the difference is smaller. Your own speed depends on your devices and how close they are. While the direct link is in use, [your Mac has no internet](#big-files-your-macs-internet-pauses).
 
 ## What you need
 
@@ -157,6 +168,14 @@ Two tips: pair your devices for the first time on a Wi‑Fi you trust, and if a 
 
 - **Mac:** open Flash and click **Remove** next to *Flash icon in Finder*. Quit Flash from the menu bar and move it from Applications to the Trash.
 - **Phone:** hold the Flash icon and tap **Uninstall**.
+
+## Inspired by Flare
+
+The idea and the look of Flash come from [**Flare**](https://github.com/CTAGRAM/flare-releases) by CTAGRAM. Carrying a file off the edge of the phone so that it lands on the computer was their idea, and full credit for it goes to them.
+
+Flare is a paid app: free for one day, then a one-time $4.99 (price on their page in December 2026). Flash does the same main job, sending files between an Android phone and a Mac, and is **completely free and open source**. Its code was written separately, and Flash is not connected to Flare or its maker.
+
+Flare can do things Flash can't: it also works on Windows, Linux and Intel Macs, and it can carry a playing video over to the computer. If you need those, have a look at Flare.
 
 ## Open source
 
