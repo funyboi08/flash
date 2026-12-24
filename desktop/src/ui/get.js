@@ -18,19 +18,18 @@ function make(f) {
   button.onclick = () => { button.disabled = true; flash.call('inbox-cancel', f.xfer); };
   if (f.thumb) box.querySelector('img').src = `data:image/jpeg;base64,${f.thumb}`;
   panel.append(box);
-  const row = { box, sub: box.querySelector('span'), fill: box.querySelector('.bar2 i').style };
+  const row = { box, sub: box.querySelector('span'), fill: box.querySelector('.level i').style };
   rows.set(f.xfer, row);
   return row;
 }
 
 function render(files) {
-  if (!files.length) { panel.classList.add('out'); return; }
   for (const [xfer, row] of rows) if (!files.some((f) => f.xfer === xfer)) { row.box.remove(); rows.delete(xfer); }
   for (const f of files) {
     const row = rows.get(f.xfer) ?? make(f);
     const about = f.waiting ? `Waiting for ${f.from}` : f.left === null ? `From ${f.from}` : time(f.left);
     row.sub.textContent = `${size(f.got)} of ${size(f.size)} · ${about}`;
-    row.fill.transform = `scaleX(${f.size ? f.got / f.size : 1})`;
+    row.fill.transform = `translateX(${f.size ? (f.got / f.size - 1) * 100 : 0}%)`;
   }
 }
 

@@ -6,6 +6,8 @@ For setting up and using Flash, see the [README](../README.md).
   welcome window, `src/direct.js` and `native/helper.swift` are the direct link, `src/overlay/` is the landing animation.
 - `android/`: the phone app. `FlashModel.kt` holds the connection and the transfers, `Net.kt` the encryption and finding
   the Mac, `DirectLink.kt` the phone's half of the direct link.
+- `desktop/native/glass.mm` and `desktop/src/glass.js` put macOS's own Liquid Glass under the Mac windows, `Glass.kt` draws
+  the glass on the phone.
 - `design/`: the icon.
 
 A new Mac or phone gets a welcome window that explains each permission. macOS is never made to ask anything before the
@@ -43,6 +45,10 @@ networks). Turn on the phone's hotspot and connect the Mac to it.
 - The direct link is a Wi‑Fi Direct group with a new name and password each time, sent to the Mac over the encrypted
   connection. `desktop/native/helper.swift` joins it and always brings the Mac back, even if Flash quits.
 - The Mac's animation only runs while something on screen is moving.
+- The glass on the Mac is `NSGlassEffectView`, which came with macOS 26. macOS 13 to 15 get a blur (`FLASH_BLUR=1` shows
+  it on a newer Mac). Without the add-on the windows are plain dark.
+- The glass on the phone is a blurred copy of what is behind it, bent at the edges by a shader. Android 12 only gets the
+  blur, Android 10 and 11 a dark sheet.
 
 ## Build
 
@@ -54,6 +60,10 @@ yourself therefore can't update a Flash from the releases page: uninstall that o
 cd desktop && npm install && npm test && npm run dist          # Mac app, into dist/ (needs Xcode's Command Line Tools)
 cd android && ./gradlew testDebugUnitTest assembleRelease      # APK, in app/build/outputs/apk/release
 cd desktop && npx electron test/welcome.js <folder>             # the welcome steps, with pictures of each
+cd desktop && npx electron test/look.js <folder>                # every window, with a picture of each
 cd desktop && npm run icon                                     # icons, from design/icon.html
 cd desktop && npx electron test/smooth.js                      # how smooth and how light the animation is
 ```
+
+macOS draws the glass, so it isn't part of the page. Put `FLASH_BACK=colour`, `white` or `dark` in front of the `look.js`
+and `welcome.js` commands to photograph the real window over a background of that kind (`test/stage.js`).

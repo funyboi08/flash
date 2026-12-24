@@ -13,6 +13,7 @@ const { Outbox } = require('./outbox');
 const { Inbox } = require('./inbox');
 const { openSettings, openIdentity } = require('./settings');
 const { setupRows } = require('./setup');
+const { kind, glass, appear, dismiss } = require('./glass');
 
 const mac = process.platform === 'darwin';
 const asset = (f) => path.join(__dirname, '..', 'build', f);
@@ -47,7 +48,9 @@ function handOver() { if (outbox && dropped.length) outbox.add(dropped.splice(0)
 const page = (options, file) => {
   const w = new BrowserWindow({
     show: false, ...options,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, ...options.webPreferences },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, additionalArguments: [`--glass=${kind}`], ...options.webPreferences,
+    },
   });
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   w.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -140,9 +143,11 @@ function remember(l) {
 function openWindow() {
   if (win) { win.show(); win.focus(); return; }
   win = page({
-    width: 512, height: 728, minWidth: 460, minHeight: 420, title: 'Flash', backgroundColor: '#0a0a0b',
+    width: 512, height: 728, minWidth: 460, minHeight: 420, title: 'Flash', transparent: !!kind, resizable: true,
+    ...(kind ? {} : { backgroundColor: '#0c0c14' }),
     titleBarStyle: mac ? 'hiddenInset' : 'default', maximizable: false, fullscreenable: false, icon: asset('icon.png'),
   }, settings.setup ? 'ui/welcome.html' : 'ui/window.html');
+  glass(win);
   if (mac) app.dock.show();
   win.once('ready-to-show', () => { win.show(); win.focus(); });
   win.on('focus', refresh);
@@ -338,17 +343,25 @@ function noteDirect(line) {
 const PANEL = { choose: (s) => 66 + s.phones.length * 42, failed: () => 124 };
 
 function showOutbox(s) {
-  if (s.stage === 'empty') { panel?.close(); return; }
+  if (s.stage === 'empty') { closePanel(); return; }
   const h = (PANEL[s.stage]?.(s) ?? 84) + 16;
   if (!panel) {
-    panel = corner(h, 0, 'ui/send.html');
-    panel.on('closed', () => { panel = null; stack(); });
+    const box = panel = corner(h, 0, 'ui/send.html');
+    box.on('closed', () => { if (panel === box) { panel = null; stack(); } });
     stack();
     return; // it asks for the state itself once it has loaded
   }
   const b = panel.getBounds();
   if (b.height !== h) { panel.setBounds({ ...b, height: h }); stack(); }
   panel.webContents.send('outbox', s);
+}
+
+/** On its way out it is no longer the panel: new files get a new one. */
+function closePanel() {
+  const box = panel;
+  panel = null;
+  dismiss(box);
+  stack();
 }
 
 /** A panel in the top right corner, [down] points below the menu bar. */
@@ -362,7 +375,8 @@ function corner(h, down, file) {
   box.top = area.y + 6;
   box.setAlwaysOnTop(true, 'pop-up-menu');
   box.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
-  box.once('ready-to-show', () => { if (!box.isDestroyed()) box.showInactive(); });
+  glass(box, { radius: 26, inset: 8 });
+  box.once('ready-to-show', () => { if (!box.isDestroyed()) appear(box); });
   return box;
 }
 
@@ -375,8 +389,7 @@ function showInbox(files) {
     if (!arriving) return;
     const box = arriving;
     arriving = null; // a new file gets a new panel
-    box.webContents.send('inbox', []);
-    setTimeout(() => { if (!box.isDestroyed()) box.close(); }, 260);
+    dismiss(box);
     return;
   }
   const h = Math.min(files.length, ROWS) * 84 + 16;
@@ -410,7 +423,7 @@ ipcMain.handle('outbox', () => outbox.state());
 ipcMain.handle('outbox-cancel', () => outbox.cancel());
 ipcMain.handle('outbox-choose', (_e, id) => outbox.choose(String(id)));
 ipcMain.handle('outbox-retry', () => outbox.retry());
-ipcMain.handle('outbox-close', () => { if (!outbox.busy) panel?.close(); });
+ipcMain.handle('outbox-close', () => { if (!outbox.busy) closePanel(); });
 ipcMain.handle('finder', toggleFinder);
 ipcMain.handle('network-access', () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork'));
 ipcMain.handle('bluetooth-access', () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth'));
@@ -433,12 +446,13 @@ function question(h, channel, data) {
     width: w, height: h, x: area.x + area.width - w - 16, y: area.y + 14, frame: false, resizable: false,
     transparent: true, hasShadow: true, alwaysOnTop: true, acceptFirstMouse: true, skipTaskbar: true, title: 'Flash',
   }, 'ui/prompt.html');
+  glass(box, { radius: 28, inset: 8 });
   box.setAlwaysOnTop(true, 'pop-up-menu');
   box.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
   box.webContents.once('did-finish-load', () => {
     if (box.isDestroyed()) return;
     box.webContents.send(channel, data);
-    box.showInactive();
+    appear(box);
   });
   return box;
 }

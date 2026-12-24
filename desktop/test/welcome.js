@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const tls = require('tls');
+const { photograph } = require('./stage');
 
 const out = process.argv.at(-1);
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'flash-welcome-'));
@@ -55,7 +56,7 @@ app.whenReady().then(async () => {
     const page = (code) => win.webContents.executeJavaScript(code, true);
     const now = () => page("document.querySelector('li.current')?.className.split(' ')[0] + ' ' + (document.querySelector('li.current strong')?.textContent ?? 'none')");
     const click = async (label) => { if (!await page(`(() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === ${JSON.stringify(label)}); b?.click(); return !!b; })()`)) throw new Error(`no button "${label}"`); await wait(350); };
-    const shot = async (n) => fs.writeFileSync(path.join(out, `w${n}.png`), (await win.webContents.capturePage()).toPNG());
+    const shot = async (n) => process.env.FLASH_BACK ? photograph(win, path.join(out, `w${n}.png`)) : fs.writeFileSync(path.join(out, `w${n}.png`), (await win.webContents.capturePage()).toPNG());
     const helped = () => (fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8') : '');
     check(!server && !looked && !/beacon|add/.test(helped()), 'nothing has made macOS ask anything yet');
     await shot('1-start');

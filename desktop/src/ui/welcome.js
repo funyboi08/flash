@@ -24,7 +24,7 @@ const SAY = {
     button: 'Add to Finder', busy: 'Adding it…', stuck: 'Finder is showing Flash now. Hold ⌘ and drag it to the top of that window.', again: 'Try Again', skip: 'Skip',
   }),
   phone: (s) => ({
-    title: 'Connect your phone', todo: 'Open Flash on your phone, on the same Wi‑Fi. Press and hold the white circle, then click Allow at the top right of this screen.',
+    title: 'Connect your phone', todo: 'Open Flash on your phone, on the same Wi‑Fi. Press and hold the big circle, then click Allow at the top right of this screen.',
     skip: 'Later', code: s.canCode && (s.code ?? true),
   }),
 };
@@ -72,7 +72,7 @@ function render(s) {
   $('ready').hidden = !ready;
   $('title').textContent = ready ? 'You’re ready' : 'Welcome to Flash';
   $('intro').textContent = !ready ? 'Send files between your phone and this Mac. Set it up once, in about a minute.'
-    : s.setup.phone ? `Connected to ${s.setup.phone}. Next time they find each other by themselves.` : 'Whenever you want, open Flash on your phone and hold the white circle.';
+    : s.setup.phone ? `Connected to ${s.setup.phone}. Next time they find each other by themselves.` : 'Whenever you want, open Flash on your phone and hold the big circle.';
   const icon = rows.find((r) => r.id === 'finder')?.is === 'done';
   $('how').textContent = icon ? 'Drag files onto the Flash icon at the top of any Finder window.' : 'Drag files onto the Flash icon in the menu bar, or into Flash’s window.';
   $('done').textContent = ready ? 'Start Using Flash' : 'Finish Later';

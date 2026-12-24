@@ -2,14 +2,13 @@ package app.flash.android
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -33,6 +32,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,9 +52,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,8 +82,12 @@ fun ConnectScreen(model: FlashModel, onEnterCode: () -> Unit) {
     val target = model.found.find { it.id == picked } ?: model.found.firstOrNull()
     val state = model.pairing
     val waiting = state is Pairing.Waiting || state == Pairing.Reaching
+    val back = rememberBackdrop()
+    val hold = remember { Animatable(0f) }
+    var middle by remember { mutableStateOf<Offset?>(null) }
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.fillMaxSize().behindGlass(back).night().light(hold, { middle }, enabled = target != null && !waiting, busy = waiting || target == null))
+    CompositionLocalProvider(LocalBackdrop provides back) { Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
             val (small, big) = when {
                 state is Pairing.Waiting -> "Now click Allow on" to state.name
@@ -91,7 +99,7 @@ fun ConnectScreen(model: FlashModel, onEnterCode: () -> Unit) {
             Label(big, Modifier.padding(top = 4.dp), 30.sp, weight = FontWeight.Bold, lines = 2, align = TextAlign.Center)
         }
 
-        HoldCircle(enabled = target != null && !waiting, busy = waiting || target == null, lit = target != null || waiting, onTap = { tapped = true }) { target?.let(model::connect) }
+        HoldCircle(hold, enabled = target != null && !waiting, lit = target != null || waiting, onPlaced = { middle = it }, onTap = { tapped = true }) { target?.let(model::connect) }
 
         Column(Modifier.weight(1f).fillMaxWidth().padding(top = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val hint = when {
@@ -108,8 +116,8 @@ fun ConnectScreen(model: FlashModel, onEnterCode: () -> Unit) {
                     for (f in model.found.take(6)) {
                         val on = f.id == target?.id
                         Box(
-                            Modifier.clip(RoundedCornerShape(24.dp)).border(1.dp, if (on) Ink.gold else Ink.line, RoundedCornerShape(24.dp))
-                                .clickable(role = Role.RadioButton) { picked = f.id }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                            Modifier.press(role = Role.RadioButton) { picked = f.id }.glass().border(1.5.dp, if (on) Ink.gold else Color.Transparent, RoundedCornerShape(24.dp))
+                                .heightIn(min = 48.dp).padding(horizontal = 18.dp),
                             Alignment.Center,
                         ) { Label(f.name, size = 14.sp, color = if (on) Ink.text else Ink.dim, lines = 1) }
                     }
@@ -119,30 +127,45 @@ fun ConnectScreen(model: FlashModel, onEnterCode: () -> Unit) {
         Row(Modifier.padding(bottom = 14.dp)) {
             if (waiting) TextButton("Cancel", model::stopPairing) else TextButton("Enter code", onEnterCode)
         }
+    } }
+}
+
+/** What shines behind the drop of glass: its glow, rings that spread from under it, and the ring that fills while it is held. */
+@Composable
+private fun Modifier.light(hold: Animatable<Float, *>, middle: () -> Offset?, enabled: Boolean, busy: Boolean): Modifier {
+    val time = rememberInfiniteTransition()
+    val spread by time.animateFloat(0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing)))
+    val spin by time.animateFloat(0f, 360f, infiniteRepeatable(tween(1300, easing = LinearEasing)))
+    return drawBehind {
+        val at = middle() ?: return@drawBehind
+        val h = hold.value
+        val drop = 72.dp.toPx()
+        val wide = drop * (3.2f + 0.8f * h)
+        drawCircle(glow(Ink.blue.copy(alpha = 0.55f + 0.2f * h), at, wide), wide, at)
+        val near = drop * (1.7f + 0.9f * h)
+        drawCircle(glow(Color(0xFFFFA63D).copy(alpha = if (enabled) 0.6f + 0.3f * h else 0.18f), at, near), near, at)
+        for (i in 0..2) {
+            val p = (spread + i / 3f) % 1f
+            drawCircle((if (enabled) Ink.gold else Ink.blue).copy(alpha = 0.6f * (1 - p) * (1 - p)), drop * (0.55f + 1.9f * p), at, style = Stroke((5 - 3.5f * p).dp.toPx()))
+        }
+        val ring = 86.dp.toPx()
+        val box = Size(ring * 2, ring * 2)
+        val corner = at - Offset(ring, ring)
+        val stroke = Stroke(5.dp.toPx(), cap = StrokeCap.Round)
+        if (busy) drawArc(Ink.gold, spin, 80f, false, corner, box, style = stroke)
+        else if (h > 0) drawArc(Ink.gold, -90f, 360 * h, false, corner, box, style = stroke)
     }
 }
 
 @Composable
-private fun HoldCircle(enabled: Boolean, busy: Boolean, lit: Boolean, onTap: () -> Unit, onHeld: () -> Unit) {
-    val hold = remember { Animatable(0f) }
+private fun HoldCircle(hold: Animatable<Float, AnimationVector1D>, enabled: Boolean, lit: Boolean, onPlaced: (Offset) -> Unit, onTap: () -> Unit, onHeld: () -> Unit) {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val held by rememberUpdatedState(onHeld)
-    val breath by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(1700), RepeatMode.Reverse))
-    val spin by rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(1300, easing = LinearEasing)))
 
     Box(
         Modifier.size(196.dp)
-            .drawBehind {
-                val h = hold.value
-                val r = size.width * (0.62f + 0.1f * breath + 0.7f * h)
-                drawCircle(Brush.radialGradient(listOf(Ink.gold.copy(alpha = if (enabled) 0.28f + 0.5f * h else 0.1f), Ink.blue.copy(alpha = 0.12f * (1 + h)), Color.Transparent), center, r), r)
-                val inset = 14.dp.toPx()
-                val box = Size(size.width - inset * 2, size.height - inset * 2)
-                val stroke = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
-                if (busy) drawArc(Ink.gold, spin, 80f, false, Offset(inset, inset), box, style = stroke)
-                else if (h > 0) drawArc(Ink.gold, -90f, 360 * h, false, Offset(inset, inset), box, style = stroke)
-            }
+            .onGloballyPositioned { onPlaced(it.boundsInRoot().center) }
             .semantics {
                 contentDescription = "Connect"
                 role = Role.Button
@@ -165,9 +188,15 @@ private fun HoldCircle(enabled: Boolean, busy: Boolean, lit: Boolean, onTap: () 
             },
         Alignment.Center,
     ) {
-        Box(Modifier.size(136.dp).background(if (lit) Color.White else Ink.pill, CircleShape), Alignment.Center) {
-            BoltIcon(62.dp, if (lit) Ink.black else Ink.dim)
-        }
+        Box(
+            Modifier.size(144.dp).graphicsLayer { val s = 1 + 0.05f * hold.value; scaleX = s; scaleY = s }
+                .glass(tint = Color(0x240C0C1C), blur = 2.dp, bend = 58.dp).clip(CircleShape).drawBehind {
+                    // Held, the drop fills up with light.
+                    val h = hold.value
+                    if (h > 0) drawRect(Brush.verticalGradient(listOf(Color(0xE6FFE08A), Color(0xE6FFBE2B)), (1 - h) * size.height), Offset(0f, (1 - h) * size.height))
+                }.rim(100.dp),
+            Alignment.Center,
+        ) { BoltIcon(66.dp, if (lit) lerp(Ink.gold, Ink.dark, ((hold.value - 0.35f) * 3).coerceIn(0f, 1f)) else Ink.dim) }
     }
 }
 
@@ -190,8 +219,8 @@ fun CodeSheet(model: FlashModel, onClose: () -> Unit) {
             BasicTextField(
                 text,
                 { t -> wrong = false; text = if (typingAddress) t.take(21) else t.filter(Char::isDigit).take(6) },
-                Modifier.padding(top = 16.dp).fillMaxWidth().focusRequester(focus).clip(RoundedCornerShape(16.dp)).background(Ink.black)
-                    .border(1.dp, if (wrong) Ink.red else Ink.line, RoundedCornerShape(16.dp)).padding(18.dp, 14.dp)
+                Modifier.padding(top = 16.dp).fillMaxWidth().focusRequester(focus).clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.36f))
+                    .border(1.dp, if (wrong) Ink.red else Ink.line, RoundedCornerShape(20.dp)).padding(20.dp, 14.dp)
                     .semantics { contentDescription = if (typingAddress) "Address" else "Code" },
                 textStyle = TextStyle(Ink.text, 24.sp, FontWeight.SemiBold, letterSpacing = if (typingAddress) 0.sp else 6.sp),
                 keyboardOptions = KeyboardOptions(keyboardType = if (typingAddress) KeyboardType.Uri else KeyboardType.Number, imeAction = ImeAction.Go),

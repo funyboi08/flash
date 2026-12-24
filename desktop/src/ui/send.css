@@ -1,23 +1,28 @@
-html, body { background: transparent; height: 100%; overflow: hidden; }
-body { padding: 8px; }
-.panel { position: relative; height: 100%; overflow: hidden; background: #19191cf7; border: 1px solid #3b3790; border-radius: 20px; padding: 14px 14px 14px 16px; animation: in .28s cubic-bezier(.2,.9,.3,1); }
-@keyframes in { from { transform: translateX(40px); opacity: 0; } }
-.panel.out { transform: translateX(40px); opacity: 0; transition: transform .22s ease-in, opacity .22s; }
-.top { display: flex; align-items: center; gap: 12px; height: 54px; }
-.thumb { flex: none; width: 46px; height: 46px; border-radius: 11px; overflow: hidden; display: grid; place-items: center; }
+html { background: transparent !important; }
+body { padding: 8px; overflow: hidden; mask: none; }
+.panel { height: 100%; overflow: hidden; border-radius: 26px; padding: 14px; background: linear-gradient(115deg, rgb(255 255 255 / .07), transparent 45%); }
+/* No glass from macOS: a dark panel. An older one's blur needs some shade for light text. */
+html:not([data-glass]) .panel { background: rgb(20 20 30 / .97); }
+html[data-glass=blur] .panel { background: rgb(12 12 28 / .66); }
+
+/* The panel fills up with light as the file comes across. Only this moves, and moving it costs next to nothing. */
+.level { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.level i { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent calc(100% - 26px), rgb(255 226 150 / .14)), linear-gradient(90deg, rgb(255 200 61 / .1), rgb(255 200 61 / .24)); border-right: 1px solid rgb(255 226 150 / .6); }
+.done .level i { background: linear-gradient(90deg, rgb(94 209 106 / .16), rgb(94 209 106 / .3)); border-color: transparent; }
+.waiting .level, .choose .level, .failed .level { visibility: hidden; }
+
+.top { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; height: 56px; }
+.thumb { flex: none; width: 48px; height: 48px; border-radius: 13px; overflow: hidden; display: grid; place-items: center; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .top .text strong, .top .text span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#sub { font-variant-numeric: tabular-nums; }
+.top .text span { color: rgb(240 240 248 / .88); font-variant-numeric: tabular-nums; }
 .failed .top .text span { white-space: normal; }
-#close { width: 28px; min-height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--dim); }
-.phones { display: grid; gap: 6px; margin-top: 4px; }
+#close { width: 30px; min-height: 30px; padding: 0; display: grid; place-items: center; }
+.phones { position: relative; z-index: 1; display: grid; gap: 6px; margin-top: 4px; }
 .phones button { min-height: 36px; text-align: left; }
-#again { width: 100%; min-height: 32px; margin-top: 6px; }
-.bar2 { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #2a2a30; }
-.bar2 i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
-.done .bar2 i { background: var(--on); }
-.waiting .bar2, .choose .bar2, .failed .bar2 { visibility: hidden; }
-#stop, .stop { min-height: 30px; }
-.stop:disabled { opacity: .5; }
-.file { position: relative; height: 84px; margin: -14px -14px 14px -16px; padding: 14px 14px 14px 16px; }
-.file + .file { border-top: 1px solid var(--line); }
+#again { position: relative; z-index: 1; width: 100%; min-height: 32px; margin-top: 4px; }
+
+/* Several files: one below the other in the same sheet of glass. */
+.file { position: relative; height: 84px; margin: -14px -14px 14px; padding: 14px; }
+.file .level { border-radius: 0; }
+.file + .file::before { content: ""; position: absolute; inset: 0 14px auto; height: 1px; background: var(--hair); z-index: 1; }

@@ -1,11 +1,13 @@
 // Opens the real app with throwaway settings, drives it with a pretend phone and
 // saves pictures of every screen. Run: npx electron test/look.js <output folder>
+// With FLASH_BACK=colour, white or dark the pictures are photos of the screen, glass included.
 const { app, BrowserWindow, ipcMain } = require('electron');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const tls = require('tls');
+const { photograph } = require('./stage');
 
 const out = process.argv.at(-1);
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'flash-look-'));
@@ -29,6 +31,7 @@ const errors = [];
 app.on('web-contents-created', (_e, c) => c.on('console-message', (e) => { if (e.level === 'error' || e.level === 'warning') errors.push(e.message); }));
 
 async function shot(name, w) {
+  if (process.env.FLASH_BACK && !w.webContents.getURL().includes('overlay')) return photograph(w, path.join(out, `${name}.png`));
   const image = await w.webContents.capturePage();
   fs.writeFileSync(path.join(out, `${name}.png`), image.toPNG());
 }
@@ -85,10 +88,10 @@ app.whenReady().then(async () => {
     await win.webContents.executeJavaScript("document.getElementById('code').click()", true);
     await wait(300);
     await shot('8-window-connected', win);
-    await win.webContents.executeJavaScript('scrollTo(0, 9999)');
+    await win.webContents.executeJavaScript('document.body.scrollTo(0, 9999)');
     await wait(300);
     await shot('9-window-bottom', win);
-    await win.webContents.executeJavaScript('scrollTo(0, 0)');
+    await win.webContents.executeJavaScript('document.body.scrollTo(0, 0)');
 
     // The other way: two files dropped on Flash's icon, fetched slowly enough to see.
     const panel = () => find('send.html');
@@ -194,7 +197,7 @@ app.whenReady().then(async () => {
     await flip(); await wait(300);
     if (await win.webContents.executeJavaScript("document.querySelector('[data-key=direct]').getAttribute('aria-checked')") !== 'true') throw new Error('the switch did not turn it back on');
     await shot('16-direct-on', win);
-    await win.webContents.executeJavaScript('scrollTo(0, 0)');
+    await win.webContents.executeJavaScript('document.body.scrollTo(0, 0)');
 
     c.destroy();
     await wait(300);

@@ -1,7 +1,7 @@
 {
   "name": "flash-desktop",
   "productName": "Flash",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Flick files between your phone and your computer over Wi-Fi.",
   "author": "funyboi08",
   "license": "MIT",
@@ -12,7 +12,8 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "icon": "electron ../design/render.js",
-    "helper": "swiftc -O -target arm64-apple-macos13.0 native/helper.swift -o build/flash-helper",
+    "helper": "swiftc -O -target arm64-apple-macos13.0 native/helper.swift -o build/flash-helper && npm run glass",
+    "glass": "clang++ -std=c++17 -fobjc-arc -O2 -bundle -undefined dynamic_lookup -target arm64-apple-macos13.0 -I \"$(node -p \"require('path').resolve(process.execPath, '../../include/node')\")\" -framework AppKit native/glass.mm -o build/flash-glass.node",
     "shrink": "f=../dist/Flash-$npm_package_version-mac-arm64 && hdiutil convert $f.dmg -quiet -ov -format ULMO -o $f-small.dmg && mv $f-small.dmg $f.dmg",
     "dist": "npm run helper && npm run pack && electron-builder --mac dmg --arm64 && npm run shrink",
     "pack": "node scripts/pack.js"
@@ -80,6 +81,10 @@
       {
         "from": "build/flash-helper",
         "to": "flash-helper"
+      },
+      {
+        "from": "build/flash-glass.node",
+        "to": "flash-glass.node"
       }
     ],
     "electronLanguages": [

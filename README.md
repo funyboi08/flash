@@ -20,6 +20,7 @@ Flash is like AirDrop, but between an **Android phone** and a **Mac**.
 - **Mac to phone:** drag a file onto the Flash icon in Finder, and it lands on your phone.
 - **Fast with big files:** Flash can link the two devices directly instead of going through your router. In a real test that was [about 8 times faster](#how-fast-is-it).
 - **Private:** files go straight from one device to the other, encrypted. There is no account, no cloud and no size limit.
+- **Liquid Glass look:** clear, softly lit glass on both devices. The full effect needs macOS 26 or Android 13 or newer; older versions get a simpler version of it.
 
 <div align="center"><img src="images/phone.png" width="720" alt="Flash on an Android phone: the welcome screen, connecting to a Mac, and the files"></div>
 
@@ -88,7 +89,7 @@ Flash now guides you through five small steps. Before each one it tells you what
 ### Step 4: Connect the two
 
 1. Make sure Flash is open on both, and both are on the same Wi‑Fi.
-2. Your phone shows the name of your Mac. **Press and hold the white circle** until the ring is full.
+2. Your phone shows the name of your Mac. **Press and hold the big circle** until the ring is full.
 3. On your Mac, click **Allow** at the top right of the screen.
 
 Done! From now on they find each other by themselves.

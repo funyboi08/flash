@@ -28,8 +28,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -83,22 +83,27 @@ class MainActivity : ComponentActivity() {
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
-        Box(Modifier.fillMaxSize().background(Ink.black)) {
+        val back = rememberBackdrop()
+        Box(Modifier.fillMaxSize().background(Ink.black)) { Box(Modifier.fillMaxSize().behindGlass(back)) {
             if (model.welcome) WelcomeScreen(model)
             else if (model.computer == null) ConnectScreen(model) { typing = true }
             else ShelfScreen(model, { open(it) { item -> open = item } }, { sheet = it }, { typing = true })
+            }
+            CompositionLocalProvider(LocalBackdrop provides back) {
 
             NotePill(Modifier.align(Alignment.BottomCenter)) // under the menus, so it never covers a choice
 
             sheet?.let { BackHandler { sheet = null }; it() }
             if (typing) { BackHandler { typing = false }; CodeSheet(model) { typing = false } }
-            open?.let { BackHandler { open = null }; Viewer(it) { open = null } }
+            // A film is drawn by the system, so there is nothing for the glass to look through.
+            open?.let { BackHandler { open = null }; CompositionLocalProvider(LocalBackdrop provides null) { Viewer(it) { open = null } } }
             // Pairing from the shelf (Enter code) has no screen of its own, so say what is going on.
             if (model.computer != null) when (val p = model.pairing) {
                 is Pairing.Waiting -> ChoiceSheet("Now click Allow on ${p.name}", listOf(Choice("Cancel") { model.stopPairing() }), model::stopPairing)
                 is Pairing.Reaching -> ChoiceSheet("Connecting…", listOf(Choice("Cancel") { model.stopPairing() }), model::stopPairing)
                 is Pairing.Failed -> ChoiceSheet(p.message, listOf(Choice("OK") { model.stopPairing() }), model::stopPairing)
                 Pairing.Idle -> {}
+            }
             }
             Bloom()
         }
@@ -121,7 +126,7 @@ class MainActivity : ComponentActivity() {
         AnimatedVisibility(note != null, modifier.navigationBarsPadding().padding(24.dp, 0.dp, 24.dp, 78.dp), fadeIn(), fadeOut()) {
             val shown = note ?: last
             Label(
-                shown.text, Modifier.background(Ink.raised, RoundedCornerShape(20.dp)).padding(18.dp, 11.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                shown.text, Modifier.glass(22.dp, Ink.thick, blur = 12.dp).padding(20.dp, 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 14.sp, if (shown.bad) Ink.red else Ink.text, align = TextAlign.Center,
             )
         }

@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +78,8 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 private const val CARD = 0.83f // how much of the screen's width a carried card takes
+/** The clear glass around a carried card, the same as on the computer's screen. Only painted, so it follows the finger without effort. */
+private val CLEAR = Brush.linearGradient(0f to Color(0x6BFFFFFF), 0.38f to Color(0x479696BE), 0.7f to Color(0x4D5A5A8C), 1f to Color(0x57FFFFFF))
 
 @Composable
 fun ShelfScreen(model: FlashModel, onOpen: (ShelfItem) -> Unit, onSheet: ((@Composable () -> Unit)?) -> Unit, onEnterCode: () -> Unit) {
@@ -113,7 +116,9 @@ fun ShelfScreen(model: FlashModel, onOpen: (ShelfItem) -> Unit, onSheet: ((@Comp
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Ink.black)) {
+    val back = rememberBackdrop()
+
+    Box(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().behindGlass(back).night()) {
         if (model.items.isEmpty()) {
             Column(Modifier.align(Alignment.Center).padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Label("Your shelf is empty", size = 20.sp, weight = FontWeight.Bold)
@@ -161,13 +166,15 @@ fun ShelfScreen(model: FlashModel, onOpen: (ShelfItem) -> Unit, onSheet: ((@Comp
                     onEnd = { vx, vy -> carry?.takeIf { it.item === item }?.let { finish(it, vx / w, vy / w) } },
                 )
             }
-        }
+        } }
 
-        // A soft shade so tiles don't run into the bar.
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(130.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Ink.black))))
-        Row(
+        // The clock stays readable above bright pictures.
+        Box(Modifier.fillMaxWidth().height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 18.dp).background(Brush.verticalGradient(listOf(Ink.black.copy(alpha = 0.7f), Color.Transparent))))
+        // A soft shade so tiles don't run into the bar. The glass of the bar looks past it.
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(140.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Ink.black.copy(alpha = 0.78f)))))
+        CompositionLocalProvider(LocalBackdrop provides back) { Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 10.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             val change = {
                 val now = model.computer
@@ -176,13 +183,12 @@ fun ShelfScreen(model: FlashModel, onOpen: (ShelfItem) -> Unit, onSheet: ((@Comp
                     Choice("Connect another computer") { model.choose(null) })
             }
             Row(
-                Modifier.weight(1f, fill = false).height(50.dp).clip(RoundedCornerShape(25.dp)).background(Ink.pill)
-                    .clickable(role = Role.Button, onClick = change).padding(start = 18.dp, end = 16.dp)
+                Modifier.weight(1f, fill = false).press(onClick = change).height(52.dp).glass().padding(start = 17.dp, end = 16.dp)
                     .semantics(mergeDescendants = true) { contentDescription = if (model.online) "Connected" else "Not connected" },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LaptopIcon()
-                Label(model.computer?.name ?: "", Modifier.padding(horizontal = 10.dp).weight(1f, fill = false), weight = FontWeight.SemiBold, lines = 1)
+                Label(model.computer?.name ?: "", Modifier.padding(horizontal = 9.dp).weight(1f, fill = false), weight = FontWeight.SemiBold, lines = 1)
                 Dot(if (model.online) Ink.green else Color(0xFF5A5A60), 7.dp)
             }
             RoundButton("Add files", {
@@ -191,7 +197,7 @@ fun ShelfScreen(model: FlashModel, onOpen: (ShelfItem) -> Unit, onSheet: ((@Comp
                     Choice("Files") { pickFiles.launch(arrayOf("*/*")) },
                 ))
             }) { PlusIcon() }
-            Label(if (model.items.size == 1) "1 item" else "${model.items.size} items", Modifier.padding(start = 3.dp), color = Ink.dim, lines = 1)
+            Label(if (model.items.size == 1) "1 item" else "${model.items.size} items", Modifier.padding(start = 3.dp), 14.sp, lines = 1)
             Spacer(Modifier.weight(0.01f))
             RoundButton("More", {
                 choices(null, listOfNotNull(
@@ -203,7 +209,7 @@ fun ShelfScreen(model: FlashModel, onOpen: (ShelfItem) -> Unit, onSheet: ((@Comp
                     model.computer?.let { c -> Choice("Forget ${c.name}", danger = true) { model.forget(c) } },
                 ))
             }) { MoreIcon() }
-        }
+        } }
 
         carry?.let { CarriedCard(it, w, h) }
     }
@@ -219,7 +225,7 @@ private fun Tile(
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).onGloballyPositioned { bounds = it.boundsInRoot() }
                 .alpha(if (away) 0f else 1f)
-                .clip(RoundedCornerShape(24.dp)).background(Ink.pill)
+                .clip(RoundedCornerShape(26.dp)).background(Ink.sheet).rim(26.dp, 0.7f)
                 .clickable(onClickLabel = "Open", onClick = onOpen)
                 .semantics {
                     contentDescription = item.name
@@ -250,8 +256,8 @@ private fun Tile(
             ) {
                 Canvas(Modifier.size(58.dp)) {
                     val s = 5.dp.toPx()
-                    drawCircle(Color.Black.copy(alpha = 0.45f))
-                    drawCircle(Color.White.copy(alpha = 0.22f), style = Stroke(s))
+                    drawCircle(Color(0x8C0E0E20))
+                    drawCircle(Color.White.copy(alpha = 0.26f), style = Stroke(s))
                     drawArc(Ink.gold, -90f, 360 * item.progress, false, style = Stroke(s, cap = StrokeCap.Round))
                     val arm = 7.5.dp.toPx() // a cross: tap it to stop
                     for (d in listOf(1f, -1f)) drawLine(Color.White, center - Offset(arm, arm * d), center + Offset(arm, arm * d), 2.6.dp.toPx(), StrokeCap.Round)
@@ -315,10 +321,10 @@ private fun CarriedCard(c: Carry, w: Float, h: Float) {
                 translationX = center.x - card / 2
                 translationY = center.y - card / 2
                 scaleX = scale; scaleY = scale
-            }.clip(RoundedCornerShape(78.dp)).background(Color(0xFF222224)).padding((22 * lift.coerceIn(0f, 1f)).dp),
+            }.clip(RoundedCornerShape(78.dp)).background(CLEAR).rim(78.dp, 1.5f).padding((22 * lift.coerceIn(0f, 1f)).dp),
             Alignment.Center,
         ) {
-            Picture(c.item, Modifier.fillMaxSize().clip(RoundedCornerShape(56.dp)).background(Ink.pill), 48.sp)
+            Picture(c.item, Modifier.fillMaxSize().clip(RoundedCornerShape(56.dp)).background(Color(0xFF2A2A34)), 48.sp)
             if (c.item.isVideo) PlayIcon(92.dp)
         }
     }

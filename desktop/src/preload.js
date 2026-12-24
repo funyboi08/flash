@@ -12,3 +12,10 @@ contextBridge.exposeInMainWorld('flash', {
   pathOf: (file) => webUtils.getPathForFile(file),
   on: (name, fn) => { if (EVENTS.includes(name)) ipcRenderer.on(name, (_e, data) => fn(data)); },
 });
+
+// The pages leave their background to macOS where it can make it, see glass.js.
+const glass = process.argv.find((a) => a.startsWith('--glass='))?.slice(8);
+if (glass) {
+  const tell = () => { if (document.documentElement) document.documentElement.dataset.glass = glass; return !!document.documentElement; };
+  if (!tell()) new MutationObserver((_m, o) => { if (tell()) o.disconnect(); }).observe(document, { childList: true });
+}

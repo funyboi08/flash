@@ -14,8 +14,7 @@ const leave = (ms) => {
   clearTimeout(leaving);
   leaving = setTimeout(() => {
     if ($('panel').matches(':hover')) return leave(800);
-    $('panel').classList.add('out');
-    leaving = setTimeout(() => flash.call('outbox-close'), 240);
+    flash.call('outbox-close');
   }, ms);
 };
 
@@ -39,7 +38,7 @@ function render(s) {
   const share = s.stage === 'done' ? 1 : s.total ? s.got / s.total : 0;
   const fill = $('fill').style;
   fill.transition = Math.abs(share - drawn) > 0.02 ? 'transform .16s linear' : 'none'; // gliding all the time is work for a long file
-  fill.transform = `scaleX(${share})`;
+  fill.transform = `translateX(${(share - 1) * 100}%)`;
   drawn = share;
   const over = s.stage === 'done' || s.stage === 'failed';
   $('close').hidden = !over;
